@@ -1,6 +1,6 @@
 import { formatCommentDate, normalizeIsoDateString, parseUserAgentBadge } from '../lib/comment-shared.js?v=94b74f8636';
 import { formatCommentError } from './api.js?v=4fc545aa71';
-import { element, icon, notifyComment } from './config.js?v=3998dd6238';
+import { element, icon, notifyComment } from './config.js?v=e6d2a90ddb';
 import { enhanceArtalkAvatar } from './profile.js?v=a555dc6842';
 
 const voteStates = new WeakMap();

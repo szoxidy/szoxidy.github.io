@@ -7,7 +7,8 @@ export const COMPATIBLE_API_VERSIONS = [
     '2.10.1-blog.1',
     '2.10.1-blog.2',
     '2.10.1-blog.3',
-    '2.10.1-blog.4'
+    '2.10.1-blog.4',
+    '2.10.1-blog.5'
 ];
 
 export const ARTALK_PREFERENCE_KEYS = {

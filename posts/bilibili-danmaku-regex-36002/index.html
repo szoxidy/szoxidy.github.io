@@ -1,0 +1,639 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><link rel="preload" href="/font/lxgw-subsets/LXGWWenKaiGB-Bold-core.woff2?v=8cea2ebed86d" as="font" type="font/woff2" crossorigin="anonymous" data-font-preload="lxgw-core"><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>B站常见无效弹幕屏蔽规则 | 正则匹配 | SZOXIDY</title><meta name="author" content="Szoxidy"><meta name="copyright" content="Szoxidy"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="整理了一套可直接导入 B 站的弹幕屏蔽规则，用短正则过滤二刷、在线人数、日期打卡、节日祝福和纯标点弹幕。文中附有 JSON 规则文件，也记录了字数上限（36002）、正则识别和误伤处理的经验。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="B站常见无效弹幕屏蔽规则 | 正则匹配">
+<meta property="og:url" content="https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/">
+<meta property="og:site_name" content="SZOXIDY">
+<meta property="og:description" content="整理了一套可直接导入 B 站的弹幕屏蔽规则，用短正则过滤二刷、在线人数、日期打卡、节日祝福和纯标点弹幕。文中附有 JSON 规则文件，也记录了字数上限（36002）、正则识别和误伤处理的经验。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.szoxidy.com/img/site-avatar.jpg">
+<meta property="article:published_time" content="2026-11-10T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-03T16:00:00.000Z">
+<meta property="article:author" content="Szoxidy">
+<meta property="article:tag" content="Bilibili">
+<meta property="article:tag" content="Chrome DevTools">
+<meta property="article:tag" content="正则表达式">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.szoxidy.com/img/site-avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "B站常见无效弹幕屏蔽规则 | 正则匹配",
+  "url": "https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/",
+  "image": "https://blog.szoxidy.com/img/site-avatar.jpg",
+  "datePublished": "2026-11-10T16:00:00.000Z",
+  "dateModified": "2026-12-03T16:00:00.000Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Szoxidy",
+      "url": "https://blog.szoxidy.com"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/site-avatar.jpg"><link rel="canonical" href="https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/"><link rel="preload" as="image" href="/img/optimized/wallhaven-216y9y-preview.webp" fetchpriority="high"><link rel="preconnect" href="https://cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=f4ed3cf766"><link rel="stylesheet" href="/plugins/fontawesome/css/all.min.css?v=e0b69df26e"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.15/dist/fancybox/fancybox.css" media="print" onload="this.media='all'"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!true && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', 'undefined')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: {"defaultEncoding":2,"translateDelay":0,"msgToTraditionalChinese":"繁","msgToSimplifiedChinese":"简"},
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":230,"highlightFullpage":true,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'fancybox',
+  Snackbar: {"chs_to_cht":"已切换为繁体中文","cht_to_chs":"已切换为简体中文","day_to_night":"已切换为深色模式","night_to_day":"已切换为浅色模式","bgLight":"#1e707a","bgDark":"#262a2e","position":"top-left"},
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: false,
+    rightside: true,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'B站常见无效弹幕屏蔽规则 | 正则匹配',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="szo-delivery" content="github-pages"><script defer src="https://stats.szoxidy.com/szoxidy-analytics.js?v=1.1.0" data-pjax></script><link rel="stylesheet" href="/css/lxgw-subsets.css?v=683afb09976e"><link rel="stylesheet" href="/css/custom.css?v=21d2f203ea"><link rel="stylesheet" href="/css/status-card.css?v=39e3173edd"><!-- hexo injector head_end start --><link rel="stylesheet" href="/css/footer-beautify.css?v=c90760e106" media="print" onload="this.media='all'"><!-- hexo injector head_end end --><meta name="generator" content="Hexo 8.1.2"><link rel="modulepreload" href="/js/artalk/api.js?v=4fc545aa71"><link rel="modulepreload" href="/js/lib/clipboard.js?v=d7de30544a"><link rel="modulepreload" href="/js/lib/lifecycle.js?v=7101918e85"><link rel="modulepreload" href="/js/artalk/comment-node.js?v=3cee17e35b"><link rel="modulepreload" href="/js/lib/storage.js?v=3545997d60"><link rel="modulepreload" href="/js/lib/comment-shared.js?v=94b74f8636"><link rel="modulepreload" href="/js/lib/post-directory.js?v=54f08a9207"><link rel="modulepreload" href="/js/artalk/config.js?v=e6d2a90ddb"><link rel="modulepreload" href="/js/artalk/profile.js?v=a555dc6842"><link rel="modulepreload" href="/js/artalk/composer.js?v=08495df34c"><link rel="modulepreload" href="/js/comment-tooltips.js?v=a0189d5080"><link rel="modulepreload" href="/js/ui-motion.js?v=70b3e73716"><link rel="modulepreload" href="/js/artalk/reader.js?v=c41d2f086f"><link rel="modulepreload" href="/js/artalk/list-pagination.js?v=7f63286e68"><link rel="modulepreload" href="/js/comment-pagination.js?v=53ae2c2265"><link rel="modulepreload" href="/js/artalk/self-delete.js?v=b457f9ce13"></head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/optimized/wallhaven-216y9y-preview.webp);" data-background-full="/img/optimized/wallhaven-216y9y-lossless.webp"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/site-avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" loading="lazy"></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">4</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">9</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-home-page post-card-header" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/" aria-describedby="nav-home-tooltip"><span class="site-name" data-wordmark="pixel">Szoxidy</span></a><a class="nav-page-title" href="/"><span class="site-name">B站常见无效弹幕屏蔽规则 | 正则匹配</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><span class="nav-home-tooltip" id="nav-home-tooltip" role="tooltip">返回首页</span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><div class="has-name-mark" id="site-title"><span class="site-title-label">SZOXIDY</span><svg class="site-name-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 120">
+    <defs>
+        <style>
+            @keyframes blog-mark-dash {
+            0% {
+            stroke-dashoffset: calc(var(--len) + 1px);
+            }
+            100% {
+            stroke-dashoffset: 0;
+            }
+            }
+            @keyframes blog-mark-width {
+            0% {
+            stroke-width: 3px;
+            }
+            100% {
+            stroke-width: 8px;
+            }
+            }
+            @keyframes blog-mark-fade {
+            0% {
+            opacity: 0;
+            }
+            100% {
+            opacity: 1;
+            }
+            }
+            @keyframes blog-mark-dot {
+            0% {
+            r: 0px;
+            }
+            100% {
+            r: var(--r);
+            }
+            }
+
+            .site-name-mark .stroke {
+            fill: none;
+            stroke: currentColor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 3px;
+
+            stroke-dasharray: calc(var(--len) + 1px);
+            stroke-dashoffset: calc(var(--len) + 1px);
+            animation: blog-mark-dash 1s cubic-bezier(0.8, 0, 0.2, 1) var(--delay) forwards,
+            blog-mark-width 1s cubic-bezier(0.8, 0, 0.2, 1) calc(var(--delay) + 0.5s) forwards,
+            blog-mark-fade 0.2s linear calc(var(--delay) + 0s) forwards;
+            }
+            .site-name-mark .dot {
+            fill: currentColor;
+            r: 0;
+            animation: blog-mark-dot 1s cubic-bezier(0.8, 0, 0.2, 1) var(--delay) forwards;
+            }
+        </style>
+    </defs>
+    <g id="blog-name-text" transform="translate(-17, 0)">
+        <g id="S">
+            <path class="stroke"
+                  style="--len: 181.056px; --delay: 0.25s;"
+                  d="M75.8,43.4c-4-4.1-9.1-6.8-14.7-7.8c-3.5-0.6-7-0.7-10.5-0.3c-3.5,0.3-6.9,1.4-9.9,3.2c-3.5,2-5.9,5.4-6.7,9.3c-0.6,2.5-0.5,5.1,0.2,7.5c0.9,2.4,2.3,4.6,4.2,6.4c1.4,1.4,3.1,2.6,8.2,4.7c6.3,2.6,8.5,2.8,15.6,5.5c4,1.5,6,2.3,7.7,3.5c2.3,1.5,6.7,4.5,8.4,10.1c1.6,5.2,0.5,10.8-2.8,15c-2.4,2.9-5.5,5.1-9.1,6.3c-6,2.4-11.3,2-15,1.7c-3.5-0.2-6.9-1-10.1-2.2c-1.6-0.6-3.2-1.4-4.6-2.3c-2.9-1.8-5.4-4-7.6-6.5"/>
+        </g>
+
+        <g id="Z">
+            <path class="stroke"
+                  style="--len:200.214px; --delay: 0.4s;"
+                  d="M108.2,37.4l49.8,0.1L108,105.8c16.3,0.2,32.5,0.4,48.8,0.6"/>
+        </g>
+        <g id="O">
+            <path class="stroke"
+                  style="--len: 227.214px; --delay: 0.55s;"
+                  d="M254.9,71.8c0-20-16.2-36.2-36.2-36.2h0c-20,0-36.2,16.2-36.2,36.2s16.2,36.2,36.2,36.2
+			S254.9,91.8,254.9,71.8L254.9,71.8"/>
+            <circle class="dot"
+                    style="--r: 8px; --delay: 0.95s;"
+                    cx="218.8" cy="71.8" r="8"/>
+        </g>
+        <g id="X">
+            <line class="stroke"
+                  style="--len: 40px; --delay: 0.85s;"
+                  x1="279.7" y1="37.3" x2="301.7" y2="68.3"/>
+            <line class="stroke"
+                  style="--len: 40px; --delay: 1s;"
+                  x1="306.8" y1="75.4" x2="328.9" y2="106.3"/>
+            <line class="stroke"
+                  style="--len: 90.214px; --delay: 1.15s;"
+                  x1="328.9" y1="37.3" x2="279.7" y2="106.3"/>
+        </g>
+        <g id="I">
+            <circle class="dot"
+                    style="--r: 7.5px; --delay: 1.45s;"
+                    cx="370" cy="7.5" r="7.5"/>
+            <path class="stroke"
+                  style="--len: 69.586px; --delay: 0.95s;"
+                  d="M370,39.1v69.6"/>
+        </g>
+        <g id="D">
+            <path class="stroke"
+                  style="--len: 220.056px; --delay: 1.60s"
+                  d="M410.2,107.7c59.2,3.4,59.7-72.7,0-71.6C410.2,40.4,410.2,105.2,410.2,70.7z"/>
+        </g>
+        <g id="Y">
+            <path class="stroke"
+                  d="m465.8,24.8 c6,8.4,13.2,16.8,15.6,22.8"
+                  style="--len: 43.16px; --delay: 1.75s;"/>
+            <polyline class="stroke"
+                      style="--len: 137.03px; --delay: 1.90s;"
+                      points="521 24.8 493.4 63.2 493.4 108.8"/>
+        </g>
+    </g>
+</svg></div><h1 class="title-seo">B站常见无效弹幕屏蔽规则 | 正则匹配</h1></div></header><main class="layout" id="content-inner"><div id="post"><div class="post-body"><div id="post-info"><h1 class="post-title">B站常见无效弹幕屏蔽规则 | 正则匹配</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="fa-fw post-meta-icon far fa-calendar-alt"></i><span class="post-meta-label">发表于</span><time datetime="2026-11-10T16:00:00.000Z" title="发表于 2026-11-11 00:00:00">2026-11-11</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%B7%A5%E5%85%B7%E4%B8%8E%E6%8E%92%E9%94%99/">工具与排错</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">2.5k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">预计阅读:</span><span>8分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container" data-code-intro-indent="false"><div id="post-outdate-notice" data="{&quot;limitDay&quot;:365,&quot;messagePrev&quot;:&quot;距离上次更新已经&quot;,&quot;messageNext&quot;:&quot;天，文中部分内容可能已经过时。&quot;,&quot;postUpdate&quot;:&quot;2026-12-04 00:00:00&quot;}" hidden></div><p>最近在追《克拉克森的农场》。有些台词照着英文直译，读起来有点生硬，B 站字幕组的译文就自然多了，但开头几秒总有一波低信息密度的打卡式弹幕：二刷、在线人数、日期时间、“这么多人陪我看”，还有中英混搭的“1.5w people陪我看”。这类弹幕像赛博签到、电子报时，信息量约等于零，影响观看，很搞心态。</p>
+<p>于是我找了不少屏蔽规则，最初参考的是 Xiaomage 的<a target="_blank" rel="noopener" href="https://blog.xmgspace.me/archives/regular-expression-on-bilibili.html">《如何高效屏蔽B站令人心烦的弹幕？——正则表达式实践》</a>。导入网页后发现有些正则进了文本列表，有些规则点击同步也没反应。我在 DevTools 的 Network（网络）里看了请求，才发现没同步成功的规则撞上了单条长度上限：关键词 50 字，正则 200 字。</p>
+<p>如果只想直接用规则，可以从目录跳到<a href="#%E6%95%B4%E7%90%86%E5%A5%BD%E7%9A%84%E7%9F%AD%E8%A7%84%E5%88%99">整理好的短规则</a>或文末<a href="#%E8%A7%84%E5%88%99%E4%B8%8B%E8%BD%BD%E4%B8%8E%E5%AF%BC%E5%85%A5">规则下载与导入</a>；想看 <code>36002</code> 报错原因和避坑细节再继续往下读。</p>
+<span id="more"></span>
+
+<h2 id="导入前先避开几个坑"><a href="#导入前先避开几个坑" class="headerlink" title="导入前先避开几个坑"></a>导入前先避开几个坑</h2><p>在 B 站视频页，把鼠标移到播放器底部的「弹幕设置」图标上，点击「弹幕观看屏蔽词」，右侧就会展开「屏蔽设定」面板。</p>
+<figure class="article-screenshot">
+  <img src="/img/posts/bilibili-danmaku/player-danmaku-settings.png" width="393" height="460" alt="弹幕设置菜单中的「弹幕观看屏蔽词」选项" loading="lazy">
+  <figcaption>B 站网页播放器里的「弹幕观看屏蔽词」入口</figcaption>
+</figure>
+
+<h3 id="1-单条字数上限与-36002-报错"><a href="#1-单条字数上限与-36002-报错" class="headerlink" title="1. 单条字数上限与 36002 报错"></a>1. 单条字数上限与 36002 报错</h3><p>网页端添加超长规则时，界面不一定有明显提示。在 DevTools 的「网络」面板里筛选 <code>/x/dm/filter/user/add</code>，点进这条请求就能看到失败原因：HTTP 状态码本身仍是 <code>200</code>（「标头」里可以看到 <code>Bili-Status-Code: 36002</code>），但「响应」正文里已经明确返回了超限报错。</p>
+<figure class="article-screenshot">
+  <img src="/img/posts/bilibili-danmaku/devtools-network-36002.png" width="1068" height="302" alt="Chrome DevTools 网络面板响应标签页显示 code 为 36002，提示屏蔽词超过上限" loading="lazy">
+  <figcaption>在「网络」面板筛选 <code>/x/dm/filter/user/add</code>，「响应」标签页直接返回 36002 报错</figcaption>
+</figure>
+
+<p>后续针对性测试发现，添加超长<strong>正则</strong>时返回 <code>36002</code>，添加超长<strong>屏蔽文本</strong>时可能直接返回 <code>-400</code>（请求错误）。</p>
+<figure class="article-screenshot">
+  <img src="/img/posts/bilibili-danmaku/devtools-network-text-400.png" width="1062" height="370" alt="Chrome DevTools 网络面板响应标签页显示 code 为 -400，message 为「请求错误」" loading="lazy">
+  <figcaption>提交超长屏蔽文本后，<code>/x/dm/filter/user/add</code> 的「响应」返回 -400</figcaption>
+</figure>
+
+<p>排查这条请求时，可以按 DevTools 里的标签页对照几个字段（上图截的是「响应」标签页）：</p>
+<ul>
+<li><strong>载荷（Payload）</strong>：<code>type</code> 表示规则类型（<code>0</code> 文本、<code>1</code> 正则、<code>2</code> 用户），<code>filter</code> 是实际提交的规则正文。</li>
+<li><strong>响应（Response）</strong>：<code>code</code> 为业务状态码，<code>message</code> 是报错提示。</li>
+<li><strong>标头（Headers）</strong>：可以看到 HTTP 状态码和 <code>Bili-Status-Code</code>。</li>
+</ul>
+<p>对照 2020 年 <code>openbilibili/go-common</code> 的<a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/blob/83adff061551/openbilibili-go-common-master/library/ecode/main_ecode.go">历史代码镜像</a>（长度校验见 <a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/blob/83adff061551/openbilibili-go-common-master/app/interface/main/dm2/model/filter.go">model&#x2F;filter.go</a> 和 <a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/blob/83adff061551/openbilibili-go-common-master/app/interface/main/dm2/service/filter.go">service&#x2F;filter.go</a>），几个常见错误码含义如下：</p>
+<table>
+<thead>
+<tr>
+<th>错误码</th>
+<th>历史定义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>36001</td>
+<td>屏蔽类型不支持</td>
+</tr>
+<tr>
+<td><strong>36002</strong></td>
+<td><strong>单条内容长度超限</strong></td>
+</tr>
+<tr>
+<td>36003</td>
+<td>规则条数超限</td>
+</tr>
+<tr>
+<td>36004 &#x2F; 36005 &#x2F; 36006</td>
+<td>正则不合法 &#x2F; 已存在 &#x2F; 为空</td>
+</tr>
+</tbody></table>
+<p><code>36002</code> 是单条超长，<code>36003</code> 才是总条数超限。为了省条数把一堆条件拼成一条长正则很容易触发 <code>36002</code>，拆成短规则、连着首尾斜杠把字符数和 UTF-8 字节数都压在 200 以内会稳得多。</p>
+<h3 id="2-正则格式、开关状态和旧规则误伤"><a href="#2-正则格式、开关状态和旧规则误伤" class="headerlink" title="2. 正则格式、开关状态和旧规则误伤"></a>2. 正则格式、开关状态和旧规则误伤</h3><ul>
+<li><strong>手动添加只用 <code>/表达式/</code></strong>：网页端只认首尾都是 <code>/</code> 的输入为正则；如果末尾带了修饰符（比如 <code>/二刷/i</code>），会被当成普通文本塞进关键词列表，还会撞上更短的 50 字上限。忽略大小写直接用 <code>[wW]</code>、<code>[pP]</code> 这类字符类。</li>
+<li><strong>导入后扫一眼状态列</strong>：新导入的规则默认就是「启用」；只有之前手动关掉过某条同名规则、再次重复导入时，它才会沿用原来的「关闭」状态，顺手扫一眼即可。</li>
+<li><strong>清掉旧规则里的三类常见误伤</strong>（上面提到的 Xiaomage 旧 XML 及常见转载列表里容易碰到）：<ul>
+<li><strong><code>*</code> 匹配 0 次导致全屏清空</strong>：例如 <code>(■|▂|▃|▄|▅|▆|█)*</code> 允许出现 0 次，会匹配到所有正常弹幕，应改成 <code>+</code>（只想挡纯方块再套 <code>^...$</code>）。</li>
+<li><strong>多词「或者」误用方括号</strong>：要写成圆括号 <code>(赞|关注|硬币)</code>，写成 <code>[赞|关注|硬币]</code> 会变成单字集合，凡是带「赞」「关」「注」任一字的弹幕都会被拦。</li>
+<li><strong>单个常用字慎加</strong>：像单个「中」字这类高频字尽量不要直接进屏蔽词。</li>
+</ul>
+</li>
+</ul>
+<figure class="article-screenshot">
+  <img src="/img/posts/bilibili-danmaku/block-panel-regex.png" width="515" height="399" alt="「屏蔽正则」列表右侧显示各条规则的状态和同步结果" loading="lazy">
+  <figcaption>首尾带斜杠的规则进入「屏蔽正则」后，可以在右侧核对「状态」和「同步」</figcaption>
+</figure>
+
+<figure class="article-screenshot">
+  <img src="/img/posts/bilibili-danmaku/block-panel-text.png" width="516" height="356" alt="「屏蔽文本」列表中有一条已启用的「三连」关键词" loading="lazy">
+  <figcaption>「屏蔽文本」列表里的普通关键词，这里以「三连」为例</figcaption>
+</figure>
+
+<h2 id="整理好的短规则"><a href="#整理好的短规则" class="headerlink" title="整理好的短规则"></a>整理好的短规则</h2><p>下面的代码块每行是一条规则。只想挑几条用时，把整行连同首尾斜杠复制到网页输入框里添加即可。</p>
+<p>如果想自己改规则，建议沿用这些例子里的基础分组、量词和字符类，以兼容后端的 <code>xregex</code> 解析器；有两个转义写法容易踩坑：</p>
+<ul>
+<li><strong>匹配连字符 <code>-</code> 本身</strong>：在字符类 <code>[...]</code> 里写成 <code>\-</code>。例如 <code>[.．\-]</code> 才表示点或短横线，直接写 <code>-</code> 会被解析成字符范围。</li>
+<li><strong>匹配斜杠 <code>/</code> 本身</strong>：表达式里写成 <code>\x2f</code>。例如匹配 <code>2026/11/11</code> 时写成 <code>[.．\x2f\-]</code>，避免和网页版首尾定界斜杠 <code>/</code> 冲突。</li>
+</ul>
+<h3 id="二刷、周目和第几遍"><a href="#二刷、周目和第几遍" class="headerlink" title="二刷、周目和第几遍"></a>二刷、周目和第几遍</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">/[0-9０-９一二两三四五六七八九十百千万]+\s*(刷|周目)|[①②③④⑤⑥⑦⑧⑨⑩]\s*刷/</span><br><span class="line">/第\s*[0-9０-９一二两三四五六七八九十百千万几]+\s*遍($|[！!？?。，,\s啦了])/</span><br></pre></td></tr></table></figure>
+
+<p>第二条在「遍」后面加了结尾限制，避免误伤「刷第二遍漆才能防水」这类正常句子。</p>
+<h3 id="多少人、几千人，以及-people"><a href="#多少人、几千人，以及-people" class="headerlink" title="多少人、几千人，以及 people"></a>多少人、几千人，以及 people</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">/[0-9０-９]+([.．]\s*[0-9０-９]+)?\s*[wWkK万千]?\s*[+＋多余加]?\s*(个|家)?人/</span><br><span class="line">/[一二两三四五六七八九十几][百千万][零〇一二两三四五六七八九十百千万]*[+＋多余]?\s*(个|家)?人/</span><br><span class="line">/((这么|那么|如此|好|太|很|老)多|多少|几千|几万)人|观众.&#123;0,3&#125;(多|少)|人.&#123;0,4&#125;(这么多|那么多|好多)/</span><br><span class="line">/(同时观看|在线观看|在线|在看|观看人数).&#123;0,6&#125;[0-9一二两三四五六七八九十百千万]+/</span><br><span class="line">/[0-9０-９]+([.．]\s*[0-9０-９]+)?\s*[wWkK万千]?\s*[+＋多余]?\s*[pP][eE][oO][pP][lL][eE]/</span><br></pre></td></tr></table></figure>
+
+<p>这 5 条分别对应不同写法，也标出可能的误伤边界：</p>
+<ul>
+<li><strong>第 1 条（阿拉伯数字 + 人）</strong>：挡「5000多人 有人在吗」「8000加人」「1.3万人哇」等；为了拦住后面接废话的变体没有卡句尾，剧情里带「数字+人」的正常弹幕也可能一起被挡。</li>
+<li><strong>第 2 条（中文数字 + 人）</strong>：从百、千、万起算，避开了「一个人」「两个人」这类日常表达。</li>
+<li><strong>第 3、4 条（人多感叹 &#x2F; 在线人数）</strong>：挡「这么多人」「同时观看1.2万」「在线观看5000」等。</li>
+<li><strong>第 5 条（数字 + people，按需选用）</strong>：只挡「1.5w people」这类中英混搭，不会拦普通英文句子里的 <code>people</code>；平时不看外语剧可以跳过。</li>
+</ul>
+<h3 id="年月日、短日期和-9000"><a href="#年月日、短日期和-9000" class="headerlink" title="年月日、短日期和 9000+"></a>年月日、短日期和 9000+</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">/([0-9０-９]&#123;2,4&#125;\s*年\s*)?[0-9０-９]&#123;1,2&#125;\s*月\s*[0-9０-９]&#123;1,2&#125;\s*[日号]?/</span><br><span class="line">/[0-9０-９]&#123;2,4&#125;\s*[.．·\x2f、,，\-]\s*[0-9０-９]&#123;1,2&#125;\s*[.．·\x2f、,，\-]\s*[0-9０-９]&#123;1,4&#125;/</span><br><span class="line">/^\s*[0-9０-９]+(\s*[.．·•・]\s*[0-9０-９]+)&#123;0,2&#125;\s*[+＋]?\s*$/</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>前 2 条</strong>：挡句内日期（如「2026年9月27日09:58:42」「26年9月27号，同时观看1.2万」）。</li>
+<li><strong>第 3 条</strong>：挡纯数字和短日期打卡（如「9000+」「9.21」「2026·10.3」），覆盖全角数字和 <code>•</code>、<code>・</code> 分隔符；纯整数或小数弹幕也会一起挡掉，介意的话单独关掉这条即可。</li>
+</ul>
+<h3 id="中秋、端午、国庆和其他节日祝福"><a href="#中秋、端午、国庆和其他节日祝福" class="headerlink" title="中秋、端午、国庆和其他节日祝福"></a>中秋、端午、国庆和其他节日祝福</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/(元旦|新年|春节|元宵|五一|劳动|端午|七夕|中秋|国庆|双节|圣诞|节日|祖国).&#123;0,10&#125;(快乐|安康)/</span><br></pre></td></tr></table></figure>
+
+<p>允许节日和祝福词之间夹几个字，像「中秋快乐」「端午节安康」「亲爱的祖国节日快乐2026」都能拦住。节日弹幕见仁见智，我个人更偏爱干净画面才把这类也拦了；想留点过节氛围的话，跳过这一条就行。</p>
+<h3 id="单个、重复和混合的中英文标点"><a href="#单个、重复和混合的中英文标点" class="headerlink" title="单个、重复和混合的中英文标点"></a>单个、重复和混合的中英文标点</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/^[\s\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65\u2010-\u2027\u00b7]+$/</span><br></pre></td></tr></table></figure>
+
+<p>只挡纯标点弹幕（如「，」「……」「？！」「，，;;」），带正常文字的不受影响。</p>
+<p>如果遇到满屏复读同一句话，单条匹配的原生正则管不了重复次数，直接装 <a target="_blank" rel="noopener" href="https://github.com/xmcp/pakku.js">pakku.js</a> 合并刷屏弹幕更省事。</p>
+<h2 id="规则下载与导入"><a href="#规则下载与导入" class="headerlink" title="规则下载与导入"></a>规则下载与导入</h2><ul>
+<li><a href="/downloads/bilibili-danmaku/base-v2.json">基础短规则（36 条、JSON）</a>：刷次、报到、标点等常见类别（含斜杠最长 131 字符 &#x2F; 181 字节）。</li>
+<li><a href="/downloads/bilibili-danmaku/additions-9.json">极简可补充（9 条、JSON）</a>：日期、人数、节日和 people 变体（含斜杠最长 81 字符 &#x2F; 131 字节）。</li>
+</ul>
+<h3 id="导入步骤"><a href="#导入步骤" class="headerlink" title="导入步骤"></a>导入步骤</h3><ol>
+<li>打开「屏蔽设定」面板，点标题旁的 <strong><code>⋮</code></strong> 菜单，先选「导出屏蔽列表」备份现有规则。</li>
+<li>再次点 <strong><code>⋮</code></strong> 选「导入屏蔽列表」，选中下载好的 JSON 文件。</li>
+<li>点右上角「同步屏蔽列表」，确认新增规则右侧状态为「启用」，之后按个人习惯开关单条即可。</li>
+</ol>
+<p>如果想自己编辑 JSON 规则文件，只需注意两条：<code>filter</code> 里去掉网页版首尾的 <code>/</code>，表达式里的反斜杠按 JSON 语法双写（如 <code>\\s</code>）；<code>opened</code> 控制默认开关，分享文件已去掉账号 <code>id</code>（完整字段格式可参考 <a target="_blank" rel="noopener" href="https://github.com/wtwang1998/bilibili-danmu-block-list#bilibili-danmu-blocklistjson-%E5%AD%97%E6%AE%B5%E8%A7%A3%E9%87%8A">bilibili-danmu-block-list</a>）。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://blog.xmgspace.me/archives/regular-expression-on-bilibili.html">Xiaomage：如何高效屏蔽B站令人心烦的弹幕？——正则表达式实践</a>（2019）：旧 XML 规则起点，建议一起看评论区。</li>
+<li><code>openbilibili/go-common</code> 历史镜像（2020）：<a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/blob/83adff061551/openbilibili-go-common-master/library/ecode/main_ecode.go">main_ecode.go</a>、<a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/blob/83adff061551/openbilibili-go-common-master/app/interface/main/dm2/model/filter.go">model&#x2F;filter.go</a>、<a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/blob/83adff061551/openbilibili-go-common-master/app/interface/main/dm2/service/filter.go">service&#x2F;filter.go</a>、<a target="_blank" rel="noopener" href="https://github.com/tsrmtrue/asiotestrobot/tree/83adff061551/openbilibili-go-common-master/app/interface/main/dm2/lib/xregex">xregex</a>。</li>
+<li>B 站公开播放器脚本：<a target="_blank" rel="noopener" href="https://s1.hdslb.com/bfs/static/player/main/core.js">core.js</a>、<a target="_blank" rel="noopener" href="https://s1.hdslb.com/bfs/static/player/main/widgets/npd.auxiliary-helper.d6909e3f.js">屏蔽面板辅助脚本</a>（静态资源路径会随发版变化）。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/wtwang1998/bilibili-danmu-block-list">wtwang1998&#x2F;bilibili-danmu-block-list</a>：JSON 规则字段与正反例组织方式。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/xmcp/pakku.js">xmcp&#x2F;pakku.js</a>：合并刷屏弹幕的扩展方案。</li>
+<li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Regular_expressions">MDN：JavaScript 正则表达式</a>（语法查询）。</li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.szoxidy.com">Szoxidy</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/">https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/</a></span></div><div class="post-copyright__notice post-copyright__notice--compact"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权：</span><span class="post-copyright-info"><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> · 转载署名 <a href="https://blog.szoxidy.com">SZOXIDY</a></span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Bilibili/">Bilibili</a><a class="post-meta__tags" href="/tags/%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F/">正则表达式</a><a class="post-meta__tags" href="/tags/Chrome-DevTools/">Chrome DevTools</a></div></div></div><nav class="pagination-post pagination-text" id="pagination" aria-label="文章导航"><a class="pagination-related full-width pagination-next" href="/posts/sublime-text-4213-seven-byte-patch/" rel="next" draggable="false"><span class="pagination-direction"><span>下一篇</span><i class="fas fa-arrow-right" aria-hidden="true"></i></span><span class="pagination-title">Sublime Text 4213 / 4215 注册解锁</span></a></nav><div id="post-comment"><div class="comment-head"></div><div class="comment-wrap"><div><div id="artalk-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/site-avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" loading="lazy"></div><div class="author-info-name">Szoxidy</div><div class="author-info-description">欲寄彩笺兼尺素，山长水阔知何处？</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">4</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">9</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/szoxidy"><i class="fab fa-github"></i><span>前往 GitHub</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://www.szoxidy.com/" target="_blank" title="个人主页"><i class="lucide-house" style="color: var(--house-icon-color);"></i></a><a class="social-icon" href="https://github.com/szoxidy" target="_blank" title="Github"><i class="fab fa-github" style="color: var(--github-icon-color);"></i></a><a class="social-icon" href="mailto:i@szoxidy.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: var(--email-icon-color);"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">欢迎来到我的博客<section class="blog-year" aria-label="年度进度"><div class="blog-year__title">年度进度</div><div class="blog-year__info"><span class="blog-year__badge" data-year-number="">—</span><span class="blog-year__percentage" data-year-percentage="" tabindex="0" aria-label="年度进度加载中"><span data-year-short="" aria-hidden="true">—</span><span data-year-full="" aria-hidden="true">—</span></span></div><progress class="blog-year__bar" data-year-bar="" max="100" value="0" aria-label="今年已过去"></progress></section><section class="blog-status" id="blog-status-card" data-status-api="https://status.szoxidy.com/status-api/" data-status-preview="/__blog-status/" data-status-range="30" data-status-days="15" aria-label="博客近 15 天可用率"><div class="blog-status__uptime"><span>近 15 天可用率</span><strong data-status-uptime="">—</strong></div><div class="blog-status__history" data-status-history="" role="list" aria-label="近 15 天每日状态（UTC）" hidden="hidden"></div><div class="blog-status__dates" data-status-dates="" hidden="hidden"><span data-status-start=""></span><span data-status-end=""></span></div><div class="blog-status__footer"><button class="blog-status__refresh" data-status-refresh="" type="button" aria-label="刷新最近 15 天的状态数据"><i class="fas fa-rotate-right" aria-hidden="true"></i><span data-status-updated="">刷新</span></button><a class="blog-status__link" href="https://status.szoxidy.com/" target="_blank" rel="noopener noreferrer">状态页 <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div></section></div></div><div class="sticky_layout"><div class="card-widget notranslate" id="card-toc" translate="no"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%BC%E5%85%A5%E5%89%8D%E5%85%88%E9%81%BF%E5%BC%80%E5%87%A0%E4%B8%AA%E5%9D%91"><span class="toc-number">1.</span> <span class="toc-text">导入前先避开几个坑</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%8D%95%E6%9D%A1%E5%AD%97%E6%95%B0%E4%B8%8A%E9%99%90%E4%B8%8E-36002-%E6%8A%A5%E9%94%99"><span class="toc-number">1.1.</span> <span class="toc-text">1. 单条字数上限与 36002 报错</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E6%AD%A3%E5%88%99%E6%A0%BC%E5%BC%8F%E3%80%81%E5%BC%80%E5%85%B3%E7%8A%B6%E6%80%81%E5%92%8C%E6%97%A7%E8%A7%84%E5%88%99%E8%AF%AF%E4%BC%A4"><span class="toc-number">1.2.</span> <span class="toc-text">2. 正则格式、开关状态和旧规则误伤</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%B4%E7%90%86%E5%A5%BD%E7%9A%84%E7%9F%AD%E8%A7%84%E5%88%99"><span class="toc-number">2.</span> <span class="toc-text">整理好的短规则</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E5%88%B7%E3%80%81%E5%91%A8%E7%9B%AE%E5%92%8C%E7%AC%AC%E5%87%A0%E9%81%8D"><span class="toc-number">2.1.</span> <span class="toc-text">二刷、周目和第几遍</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%9A%E5%B0%91%E4%BA%BA%E3%80%81%E5%87%A0%E5%8D%83%E4%BA%BA%EF%BC%8C%E4%BB%A5%E5%8F%8A-people"><span class="toc-number">2.2.</span> <span class="toc-text">多少人、几千人，以及 people</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B9%B4%E6%9C%88%E6%97%A5%E3%80%81%E7%9F%AD%E6%97%A5%E6%9C%9F%E5%92%8C-9000"><span class="toc-number">2.3.</span> <span class="toc-text">年月日、短日期和 9000+</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E7%A7%8B%E3%80%81%E7%AB%AF%E5%8D%88%E3%80%81%E5%9B%BD%E5%BA%86%E5%92%8C%E5%85%B6%E4%BB%96%E8%8A%82%E6%97%A5%E7%A5%9D%E7%A6%8F"><span class="toc-number">2.4.</span> <span class="toc-text">中秋、端午、国庆和其他节日祝福</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8D%95%E4%B8%AA%E3%80%81%E9%87%8D%E5%A4%8D%E5%92%8C%E6%B7%B7%E5%90%88%E7%9A%84%E4%B8%AD%E8%8B%B1%E6%96%87%E6%A0%87%E7%82%B9"><span class="toc-number">2.5.</span> <span class="toc-text">单个、重复和混合的中英文标点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%84%E5%88%99%E4%B8%8B%E8%BD%BD%E4%B8%8E%E5%AF%BC%E5%85%A5"><span class="toc-number">3.</span> <span class="toc-text">规则下载与导入</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%BC%E5%85%A5%E6%AD%A5%E9%AA%A4"><span class="toc-number">3.1.</span> <span class="toc-text">导入步骤</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-number">4.</span> <span class="toc-text">参考资料</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2023 - 2026 By Szoxidy</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="translateLink" type="button" title="简繁转换">繁</button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=9ac5399c8d"></script><script src="/js/main.js?v=3e78ce418b"></script><script src="/js/tw_cn.js?v=0f47b46f26"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.15/dist/fancybox/fancybox.umd.js"></script><script src="https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.js" type="module"></script><script src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><div class="js-pjax"><script type="module" src="/js/artalk-ui.js?v=7b31658e8b" data-blog-artalk-ui="data-blog-artalk-ui"></script><script>(() => {
+  const extensionURL = [...document.querySelectorAll('script[data-blog-artalk-ui]')].at(-1).src
+  const configured = {"server":"https://origin.szoxidy.com/","localServer":"http://127.0.0.1:23366","site":"SZOXIDY","option":{"placeholder":"写下你的想法，支持 Markdown…","useBackendConf":true,"pvEl":false,"emoticons":"https://owo.imaegoo.com/owo.json"}}
+  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  const service = isLocal ? configured.localServer : configured.server
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  // PJAX executes incoming scripts before committing the new browser URL.
+  const canonicalPageKey = new URL(document.querySelector('link[rel="canonical"]').href).pathname
+  const canonicalPageTitle = GLOBAL_CONFIG_SITE.title
+  let artalkItem = null
+  let destroyed = false
+  let pending = null
+
+  const destroyArtalk = () => {
+    destroyed = true
+    artalkItem?.destroy()
+    artalkItem = null
+  }
+  btf.addGlobalFn('pjaxSendOnce', destroyArtalk, 'destroyArtalk')
+  btf.addGlobalFn('themeChange', mode => artalkItem?.setDarkMode(mode === 'dark'), 'artalk')
+
+  const loadArtalk = async (el = document, pageKey = canonicalPageKey) => {
+    const wrap = el.id === 'artalk-wrap' ? el : el.querySelector('#artalk-wrap')
+    if (!wrap?.isConnected || destroyed || artalkItem) return
+    if (pending) return pending
+    wrap.dataset.commentState = 'loading'
+    pending = (async () => {
+      try {
+        if (!service) throw new Error('评论服务暂不可用')
+        const extension = await import(extensionURL)
+        if (typeof window.Artalk?.init !== 'function') {
+          await btf.getCSS('/plugins/artalk/Artalk.css')
+          await btf.getScript('/plugins/artalk/Artalk.js')
+        }
+        if (destroyed || !wrap.isConnected) return
+        extension.installArtalkUI(window.Artalk)
+        const controls = wrap.closest('.comment-wrap') || wrap.parentElement
+        controls.dataset.service = service
+        controls.dataset.localAdmin = String(isLocal)
+        artalkItem = window.Artalk.init({
+          ...extension.artalkOptions(configured.option),
+          el: wrap,
+          server: service,
+          site: configured.site,
+          pageKey: isShuoshuo ? pageKey : configured.option.pageKey || pageKey,
+          pageTitle: canonicalPageTitle,
+          darkMode: document.documentElement.getAttribute('data-theme') === 'dark'
+        })
+        if (GLOBAL_CONFIG.lightbox !== 'null') {
+          artalkItem.on('list-loaded', () => {
+            artalkItem.ctx.getCommentNodes().forEach(comment => {
+              btf.loadLightbox(comment.getRender().$content.querySelectorAll('img:not([atk-emoticon])'))
+            })
+          })
+        }
+      } catch (error) {
+        if (destroyed || !wrap.isConnected) return
+        wrap.dataset.commentState = 'error'
+        const note = document.createElement('p')
+        note.className = 'blog-artalk-load-error'
+        note.setAttribute('role', 'alert')
+        note.textContent = `评论加载失败，${error?.message && /[一-鿿]/.test(error.message) ? error.message : '请检查网络连接后重试'}`
+        const retry = document.createElement('button')
+        retry.type = 'button'
+        retry.textContent = '重新加载评论'
+        retry.addEventListener('click', () => { wrap.replaceChildren(); loadArtalk(el, pageKey) }, { once: true })
+        wrap.replaceChildren(note, retry)
+      } finally {
+        pending = null
+      }
+    })()
+    return pending
+  }
+
+  if (isShuoshuo) {
+    const api = {
+      loadComment: loadArtalk,
+      destroyArtalk: () => {
+        artalkItem?.destroy()
+        artalkItem = null
+      }
+    }
+    'Artalk' === 'Artalk'
+      ? window.shuoshuoComment = api
+      : window.loadOtherComment = loadArtalk
+    return
+  }
+
+  if ('Artalk' === 'Artalk' || !false) {
+    if (false) btf.loadComment(document.getElementById('artalk-wrap'), loadArtalk)
+    else loadArtalk()
+  } else {
+    window.loadOtherComment = loadArtalk
+  }
+})()</script></div><script async src="/js/origin_title.js?v=196044db64"></script><script defer src="/js/notifications.js?v=4f1ede7e7d"></script><script async id="click-show-text" texts="富强, 民主, 文明, 和谐, 自由, 平等, 公正, 法治, 爱国, 敬业, 诚信, 友善" src="/js/click_show_text.js?v=03497138fe"></script><script type="module" src="/js/right_menu.js?v=3fc09751f8"></script><script type="module" src="/js/code_block_tools.js?v=c42b66b5e7"></script><script type="module" src="/js/side_toolbar.js?v=9837a83888"></script><script type="module" src="/js/aside_edges.js?v=f52417af0c"></script><script defer src="/js/wallpaper.js?v=5e7e117159"></script><script defer src="/js/status_card.js?v=d78aa22afa"></script><script defer src="/js/year_progress.js?v=9817077327"></script><script defer src="/js/status-tooltip.js?v=f05f1650a8"></script><script defer src="/js/history-scroll.js?v=4e6a05ba19"></script><script defer src="/js/article_entry.js?v=5640740060"></script><script async data-dynamic-subtitle data-target="#subtitle" split="-" src="/js/dynamic_color_text.js?v=5145fa518e" texts="欲寄彩笺兼尺素，山长水阔知何处？"></script><script src="/plugins/pjax/pjax.min.js?v=8261a492a8" defer="defer"></script><script>document.addEventListener('DOMContentLoaded', () => {
+  const pjaxSelectors = ["head > title","link[rel=\"canonical\"]","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+
+  window.pjax = new Pjax({
+    elements: 'a:not([target="_blank"]):not([data-fancybox])',
+    selectors: pjaxSelectors,
+    // The local transport revalidates HTML without adding a timestamp to URLs.
+    cacheBust: false,
+    analytics: false,
+    scrollRestoration: true
+  })
+
+  const triggerPjaxFn = (val) => {
+    if (!val) return
+    Object.values(val).forEach(fn => {
+      try {
+        fn()
+      } catch (err) {
+        console.debug('Pjax callback failed:', err)
+      }
+    })
+  }
+
+  document.addEventListener('pjax:send', () => {
+    // removeEventListener
+    btf.removeGlobalFnEvent('pjaxSendOnce')
+    btf.removeGlobalFnEvent('themeChange')
+
+    // reset readmode
+    const $bodyClassList = document.body.classList
+    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
+
+    triggerPjaxFn(window.globalFn.pjaxSend)
+  })
+
+  document.addEventListener('pjax:complete', () => {
+    btf.removeGlobalFnEvent('pjaxCompleteOnce')
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+      if (!item.parentNode) return
+      const newScript = document.createElement('script')
+      const content = item.text || item.textContent || ''
+      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+      newScript.appendChild(document.createTextNode(content))
+      item.parentNode.replaceChild(newScript, item)
+    })
+
+    triggerPjaxFn(window.globalFn.pjaxComplete)
+  })
+
+  document.addEventListener('pjax:error', e => {
+    const responseURL = e.request && e.request.responseURL
+    if (e.request && e.request.status === 404) {
+      true
+        ? pjax.loadUrl('/404.html')
+        : responseURL && (window.location.href = responseURL)
+    } else if (responseURL) {
+      window.location.href = responseURL
+    }
+  })
+})</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div><!-- hexo injector body_end start --><script data-pjax>
+  function butterfly_footer_beautify_injector_config(){
+    var parent_div_git = document.getElementById('footer');
+    var item_html = '<div id="workboard"></div><p id="ghbdages"><a class="github-badge" target="_blank" href="https://blog.szoxidy.com" style="margin-inline:5px" data-title="Since 2023 · SZOXIDY" title=""><img src="https://img.shields.io/badge/copyright_%C2%A92023-SZOXIDY-orange?logo=crunchyroll&amp;labelColor=rgb(80%2C%2080%2C%2080)" alt=""/></a><a class="github-badge" target="_blank" href="https://hexo.io" style="margin-inline:5px" data-title="快速、简洁且高效的博客框架" title=""><img src="https://img.shields.io/badge/Frame-Hexo-blue?logo=hexo&amp;color=38b1fd" alt=""/></a><a class="github-badge" target="_blank" href="https://butterfly.js.org" style="margin-inline:5px" data-title="主题版本 Butterfly v5.7.0" title=""><img src="https://img.shields.io/badge/Theme-Butterfly-6513df?style=flat&amp;logo=bitdefender" alt=""/></a><a class="github-badge" target="_blank" href="https://pages.github.com" style="margin-inline:5px" data-title="本站采用多线部署：境内腾讯云，海外 GitHub Pages" title=""><img src="https://img.shields.io/badge/Hosted-GitHub_Pages-24292f?style=flat&amp;logo=github" alt=""/></a><a class="github-badge" target="_blank" href="https://github.com" style="margin-inline:5px" data-title="本站项目由Github托管" title=""><img src="https://img.shields.io/badge/Source-Github-d021d6?style=flat&amp;logo=GitHub" alt=""/></a><a class="github-badge" target="_blank" href="https://www.pixiv.net/artworks/149459818" style="margin-inline:5px" data-title="半节《无题》 · 点击查看 Pixiv 原作" title=""><img src="https://img.shields.io/badge/Background-Pixiv-0096FA?style=flat&amp;logo=pixiv" alt=""/></a></p>';
+    parent_div_git.insertAdjacentHTML("beforeend",item_html)
+    }
+  var elist = 'null'.split(',');
+  var cpage = location.pathname;
+  var epage = 'all';
+  var flag = 0;
+
+  for (var i=0;i<elist.length;i++){
+    if (cpage.includes(elist[i])){
+      flag++;
+    }
+  }
+
+  if ((epage ==='all')&&(flag == 0)){
+    butterfly_footer_beautify_injector_config();
+  }
+  else if (epage === cpage){
+    butterfly_footer_beautify_injector_config();
+  }
+  </script><script async src="/js/runtime.js?v=33feeb31ba"></script><!-- hexo injector body_end end --></body></html>

@@ -1,16 +1,16 @@
 import { blogArtalkJSON, bridgeArtalkEditorApi, formatCommentError } from './artalk/api.js?v=4fc545aa71';
-import { decorateArtalkComment } from './artalk/comment-node.js?v=b14a877567';
-import { installArtalkComposer, validateArtalkForm } from './artalk/composer.js?v=1adbd7959b';
+import { decorateArtalkComment } from './artalk/comment-node.js?v=3cee17e35b';
+import { installArtalkComposer, validateArtalkForm } from './artalk/composer.js?v=08495df34c';
 import {
     COMPATIBLE_API_VERSIONS,
     UPSTREAM_API_VERSION,
     artalkOptions,
     normalizeCompatApiVersion,
     notifyComment
-} from './artalk/config.js?v=3998dd6238';
-import { installArtalkPagination, installArtalkReplyPages } from './artalk/list-pagination.js?v=9fbd72995e';
+} from './artalk/config.js?v=e6d2a90ddb';
+import { installArtalkPagination, installArtalkReplyPages } from './artalk/list-pagination.js?v=7f63286e68';
 import { completeArtalkUserAgent, enhanceArtalkAvatar } from './artalk/profile.js?v=a555dc6842';
-import { installArtalkSelfDelete } from './artalk/self-delete.js?v=91ce8e6c33';
+import { installArtalkSelfDelete } from './artalk/self-delete.js?v=b457f9ce13';
 
 // Artalk 2.10.1 integration entrypoint. Keeps native submission/reply/data
 // ownership while delegating domain concerns to focused modules under artalk/.

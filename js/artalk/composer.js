@@ -4,10 +4,11 @@ import {
     normalizePreviewWebsiteUrl,
     validateCommentFields
 } from '../lib/comment-shared.js?v=94b74f8636';
+import { prefersReducedMotion } from '../lib/lifecycle.js?v=7101918e85';
 import { readBooleanPref, writeBooleanPref } from '../lib/storage.js?v=3545997d60';
 import { animatePanel } from '../ui-motion.js?v=70b3e73716';
 import { blogArtalkJSON, bridgeArtalkEditorApi, bridgeArtalkPanels, formatCommentError } from './api.js?v=4fc545aa71';
-import { ARTALK_PREFERENCE_KEYS, button, checkbox, element, icon, notifyComment } from './config.js?v=3998dd6238';
+import { ARTALK_PREFERENCE_KEYS, button, checkbox, element, icon, notifyComment } from './config.js?v=e6d2a90ddb';
 import { completeArtalkUserAgent, previewAvatar } from './profile.js?v=a555dc6842';
 import { installArtalkHighlights } from './reader.js?v=c41d2f086f';
 
@@ -258,7 +259,7 @@ function setupReplySummary({ ctx, root, editor, ui, title, state, syncPrivateRep
     };
 
     const scrollOptions = () => ({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         block: 'start'
     });
 

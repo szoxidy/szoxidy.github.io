@@ -330,8 +330,10 @@ const isFocusableElement = element => {
 
 const getFullpageFocusables = figure => Array.from(figure.querySelectorAll(focusableSelector)).filter(isFocusableElement);
 
-const applyFullpageModalAttributes = figure => {
+const applyFullpageModalAttributes = (figure, scrollArea) => {
     const previous = modalAttributeNames.map(name => [name, figure.getAttribute(name)]);
+    const scrollTabindex = scrollArea?.getAttribute('tabindex');
+    scrollArea?.setAttribute('tabindex', '0');
     const lang = figure.querySelector(':scope > .highlight-tools .code-lang')?.textContent?.trim();
     figure.setAttribute('role', 'dialog');
     figure.setAttribute('aria-modal', 'true');
@@ -342,6 +344,8 @@ const applyFullpageModalAttributes = figure => {
             if (value === null) figure.removeAttribute(name);
             else figure.setAttribute(name, value);
         }
+        if (scrollTabindex === null) scrollArea.removeAttribute('tabindex');
+        else if (scrollArea) scrollArea.setAttribute('tabindex', scrollTabindex);
     };
 };
 
@@ -447,7 +451,8 @@ const enterFullpage = (figure, toolbar, button) => {
     const rect = figure.getBoundingClientRect();
     const style = window.getComputedStyle(figure);
     const borderRadius = style.borderRadius;
-    const panel = figure.querySelector('.code-collapse-body > table, .code-collapse-body > pre');
+    const scrollArea = figure.querySelector('.code-collapse-body');
+    const panel = scrollArea?.querySelector(':scope > table, :scope > pre');
     const placeholder = document.createElement('div');
     placeholder.className = 'code-fullpage-placeholder';
     placeholder.style.height = `${rect.height}px`;
@@ -464,7 +469,7 @@ const enterFullpage = (figure, toolbar, button) => {
         scrollbarGutter: document.documentElement.style.scrollbarGutter,
     };
     figure.before(placeholder);
-    const restoreModal = applyFullpageModalAttributes(figure);
+    const restoreModal = applyFullpageModalAttributes(figure, scrollArea);
     const restoreBackground = isolateFullpageBackground(figure);
     activeFullpage.restoreModal = restoreModal;
     activeFullpage.restoreBackground = restoreBackground;

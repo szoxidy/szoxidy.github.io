@@ -1,5 +1,5 @@
 import { blogArtalkJSON, formatCommentError } from './api.js?v=4fc545aa71';
-import { button, element, notifyComment } from './config.js?v=3998dd6238';
+import { button, element, notifyComment } from './config.js?v=e6d2a90ddb';
 
 // Guest self-deletion state machine: checks server ownership with native guest
 // proof, confirms via an accessible alertdialog and reloads on tombstone reply.

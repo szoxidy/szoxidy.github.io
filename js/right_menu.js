@@ -229,8 +229,9 @@ rmf.switchReadMode = () => {
 };
 
 rmf.randomPost = async () => {
-    const targetUrl = await postDirectory.pickRandomUrl(window.location.href);
-    navigateTo(targetUrl);
+    const currentHref = window.location.href;
+    const targetUrl = await postDirectory.pickRandomUrl(currentHref);
+    if (window.location.href === currentHref) navigateTo(targetUrl);
 };
 
 rmf.copySelect = () => {
@@ -370,7 +371,7 @@ const handleContextMenu = event => {
 
     const target = getElement(event.target);
     const rightMenu = document.getElementById('rightMenu');
-    if (!rightMenu || !target) return;
+    if (!target || !rightMenu || rightMenu.inert || rightMenu.closest('[inert]')) return;
 
     event.preventDefault();
     event.stopPropagation();

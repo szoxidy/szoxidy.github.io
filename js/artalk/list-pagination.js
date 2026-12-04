@@ -1,6 +1,6 @@
 import { pageNumbers } from '../comment-pagination.js?v=53ae2c2265';
 import { formatCommentError } from './api.js?v=4fc545aa71';
-import { button, element, icon } from './config.js?v=3998dd6238';
+import { button, element, icon } from './config.js?v=e6d2a90ddb';
 
 const REPLIES_PER_PAGE = 5;
 

@@ -427,6 +427,7 @@ body.article-entry-pending #body-wrap.post #post {
     color: var(--font-color);
     background: var(--accent-wash);
     font-weight: 400;
+    -webkit-text-stroke: 0;
 }
 
 /* 普通正文首行缩进；图片、按钮和独立公式继续居中或左对齐。 */
@@ -462,6 +463,24 @@ body.article-entry-pending #body-wrap.post #post {
 
 /* 表格只在内容超出宽度时滚动，不为放得下的表格常驻一条空轨道。 */
 #article-container .table-wrap { overflow-x: auto; }
+
+#article-container .article-screenshot {
+    margin: 0 0 24px;
+    text-align: center;
+}
+
+#article-container .article-screenshot img {
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
+#article-container .article-screenshot figcaption {
+    margin-top: 8px;
+    color: var(--font-color);
+    font-size: 0.85em;
+    line-height: 1.65;
+}
 
 /* 算法图保持文字可读的原始尺寸，窄屏缩小；嵌入的 SVG 跟随本站日夜模式。 */
 #article-container img[src*="/img/algorithms/"] {
