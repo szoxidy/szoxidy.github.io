@@ -13,22 +13,7 @@
 <meta property="article:tag" content="Chrome DevTools">
 <meta property="article:tag" content="正则表达式">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://blog.szoxidy.com/img/site-avatar.jpg"><script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "B站常见无效弹幕屏蔽规则 | 正则匹配",
-  "url": "https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/",
-  "image": "https://blog.szoxidy.com/img/site-avatar.jpg",
-  "datePublished": "2026-11-10T16:00:00.000Z",
-  "dateModified": "2026-12-03T16:00:00.000Z",
-  "author": [
-    {
-      "@type": "Person",
-      "name": "Szoxidy",
-      "url": "https://blog.szoxidy.com"
-    }
-  ]
-}</script><link rel="shortcut icon" href="/img/site-avatar.jpg"><link rel="canonical" href="https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/"><link rel="preload" as="image" href="/img/optimized/wallhaven-216y9y-preview.webp" fetchpriority="high"><link rel="preconnect" href="https://cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=f4ed3cf766"><link rel="stylesheet" href="/plugins/fontawesome/css/all.min.css?v=e0b69df26e"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.15/dist/fancybox/fancybox.css" media="print" onload="this.media='all'"><script>
+<meta name="twitter:image" content="https://blog.szoxidy.com/img/site-avatar.jpg"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"B站常见无效弹幕屏蔽规则 | 正则匹配","url":"https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/"},"description":"整理了一套可直接导入 B 站的弹幕屏蔽规则，用短正则过滤二刷、在线人数、日期打卡、节日祝福和纯标点弹幕。文中附有 JSON 规则文件，也记录了字数上限（36002）、正则识别和误伤处理的经验。","inLanguage":"zh-CN","image":"https://blog.szoxidy.com/img/site-avatar.jpg","datePublished":"2026-11-10T16:00:00.000Z","dateModified":"2026-12-03T16:00:00.000Z","author":[{"@type":"Person","name":"Szoxidy","url":"https://blog.szoxidy.com"}]}</script><link rel="shortcut icon" href="/img/site-avatar.jpg"><link rel="canonical" href="https://blog.szoxidy.com/posts/bilibili-danmaku-regex-36002/"><link rel="preload" as="image" href="/img/optimized/wallhaven-216y9y-preview.webp" fetchpriority="high"><link rel="preconnect" href="https://cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=f4ed3cf766"><link rel="stylesheet" href="/plugins/fontawesome/css/all.min.css?v=e0b69df26e"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.15/dist/fancybox/fancybox.css" media="print" onload="this.media='all'"><script>
     (() => {
       
     const saveToLocal = {
