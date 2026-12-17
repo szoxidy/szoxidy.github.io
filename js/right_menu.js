@@ -245,14 +245,14 @@ rmf.copySelect = () => {
 };
 
 rmf.searchSelect = () => {
-    const text = window.getSelection().toString().trim();
+    const text = (state.copySelection?.text || window.getSelection().toString()).trim();
     if (text) {
         window.open(`https://www.baidu.com/s?wd=${encodeURIComponent(text)}`, '_blank', 'noopener');
     }
 };
 
 rmf.openSelect = () => {
-    const text = window.getSelection().toString().trim();
+    const text = (state.copySelection?.text || window.getSelection().toString()).trim();
     if (!text) return;
 
     const href = /^https?:\/\//i.test(text) ? text : `https://${text}`;
@@ -386,7 +386,7 @@ const handleContextMenu = event => {
         article: window.copyNotify?.isArticleSelection?.(target) === true
     };
     const selection = state.copySelection.text.trim();
-    const selectedTextIsUrl = /^(?:https?:\/\/)?[\w.-]+(?:\.[\w.-]+)+[\w\-._~:/?#[\]@!$&'()*+,;=.]+$/i.test(selection);
+    const selectedTextIsUrl = /^(?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#][^\s]*)?$/i.test(selection);
     const link = target.closest('a');
     const image = target.closest('img');
 

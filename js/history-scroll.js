@@ -28,7 +28,8 @@
     // article's coordinates there while Pjax is still replacing the page.
     window.addEventListener('popstate', event => {
         remember();
-        if (event.state?.uid && positions.has(event.state.uid)) {
+        if (!event.state?.uid) return;
+        if (positions.has(event.state.uid)) {
             event.state.scrollPos = positions.get(event.state.uid);
         }
         pause();

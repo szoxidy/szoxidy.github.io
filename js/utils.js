@@ -148,8 +148,16 @@
 
     scrollToDest: (pos, time = 500) => {
       const currentPos = window.scrollY
-      const isNavFixed = document.getElementById('page-header').classList.contains('fixed')
-      if (currentPos > pos || isNavFixed) pos = pos - 70
+      if (pos > 0) {
+        const header = document.getElementById('page-header')
+        const nav = header && header.querySelector('#nav')
+        const navHeight = (nav && nav.offsetHeight) || 60
+        const downTarget = Math.max(0, pos - 16)
+        const upTarget = Math.max(0, pos - navHeight - 16)
+        const navVisible = Boolean(header && header.classList.contains('nav-visible'))
+        const atDownTarget = Math.abs(currentPos - downTarget) <= 2 && !navVisible
+        pos = (downTarget > currentPos || atDownTarget) ? downTarget : upTarget
+      }
 
       if ('scrollBehavior' in document.documentElement.style) {
         window.scrollTo({
@@ -210,6 +218,7 @@
       }
 
       if (service === 'fancybox') {
+        if (typeof Fancybox === 'undefined') return
         ele.forEach(i => {
           if (i.parentNode.tagName !== 'A') {
             const dataSrc = i.dataset.lazySrc || i.src

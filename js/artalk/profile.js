@@ -34,13 +34,15 @@ function avatarCandidates(source, data) {
     const hash = data.email_encrypted || source.match(/\/avatar\/([a-f\d]{32,64})(?:[/?]|$)/i)?.[1] || '';
     if (ownerHashes.has(hash.toLowerCase())) return ['/img/site-avatar.jpg?v=f600c1b0df'];
     const urls = [];
-    if (source && !source.startsWith('data:') && source !== '/img/comment-avatar.svg?v=a5c1553b06') {
+    if (source && !source.startsWith('data:')) {
         const url = new URL(source, location.href);
-        if (/^(weavatar\.com|cravatar\.cn|(?:[^.]+\.)?gravatar\.(com|loli\.net))$/.test(url.hostname)) {
-            url.searchParams.set('d', '404');
-            url.searchParams.delete('name');
+        if (url.pathname !== '/img/comment-avatar.svg?v=a5c1553b06') {
+            if (/^(weavatar\.com|cravatar\.cn|(?:[^.]+\.)?gravatar\.(com|loli\.net))$/.test(url.hostname)) {
+                url.searchParams.set('d', '404');
+                url.searchParams.delete('name');
+            }
+            urls.push(url.href);
         }
-        urls.push(url.href);
     }
     let gravatar;
     if (/^(?:[a-f\d]{32}|[a-f\d]{64})$/i.test(hash)) {

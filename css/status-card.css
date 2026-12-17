@@ -50,8 +50,36 @@
 .blog-year__bar::-webkit-progress-bar { background: var(--accent-wash); }
 .blog-year__bar::-webkit-progress-value { border-radius: 3px; background: var(--accent-color); }
 .blog-year__bar::-moz-progress-bar { border-radius: 3px; background: var(--accent-color); }
+.blog-year__seasonal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.blog-year__seasonal[hidden] { display: none; }
+.blog-year__seasonal-note { opacity: 0.72; white-space: nowrap; }
+.blog-year__seasonal-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--accent-color);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: opacity 160ms ease;
+}
+.blog-year__seasonal-link i { font-size: 10px; line-height: 1; }
+.blog-year__seasonal-link:hover {
+    opacity: 0.82;
+    text-decoration: none;
+}
+.blog-year__seasonal-link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
-    .blog-year__percentage > span { transition: none; }
+    .blog-year__percentage > span,
+    .blog-year__seasonal-link { transition: none; }
 }
 
 /* Status history shares the announcement card's surface and typography. */
@@ -128,8 +156,13 @@
     .blog-status__day--reveal,
     .blog-status__refresh[aria-busy="true"] i { animation: none; }
 }
-.blog-status__link { white-space: nowrap; }
-.blog-status__link i { margin-left: 3px; font-size: 10px; }
+.blog-status__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+.blog-status__link i { font-size: 10px; line-height: 1; }
 
 .blog-status-tooltip {
     position: fixed;

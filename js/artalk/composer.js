@@ -9,7 +9,7 @@ import { readBooleanPref, writeBooleanPref } from '../lib/storage.js?v=3545997d6
 import { animatePanel } from '../ui-motion.js?v=70b3e73716';
 import { blogArtalkJSON, bridgeArtalkEditorApi, bridgeArtalkPanels, formatCommentError } from './api.js?v=4fc545aa71';
 import { ARTALK_PREFERENCE_KEYS, button, checkbox, element, icon, notifyComment } from './config.js?v=e6d2a90ddb';
-import { completeArtalkUserAgent, previewAvatar } from './profile.js?v=a555dc6842';
+import { completeArtalkUserAgent, previewAvatar } from './profile.js?v=fa38c1a4b5';
 import { installArtalkHighlights } from './reader.js?v=c41d2f086f';
 
 export function validateArtalkForm(editor, captcha, needsCaptcha = true) {
@@ -510,7 +510,11 @@ export function installArtalkComposer(ctx, { root, on, listen, cleanups, signal,
         }
     };
 
+    let loadingFeatures = false;
     const loadFeatures = async () => {
+        if (loadingFeatures) return;
+        loadingFeatures = true;
+        reload.disabled = true;
         try {
             const response = await blogArtalkJSON(conf.server, 'config', {}, signal);
             if (!isAlive()) return;
@@ -535,6 +539,9 @@ export function installArtalkComposer(ctx, { root, on, listen, cleanups, signal,
             const reason = formatCommentError(error, '评论服务连接失败').replace(/[。.]$/, '');
             notifyComment('暂时无法发送', `${reason}，点击钥匙重新连接。`, 'warning');
             answer.placeholder = '点击钥匙重试';
+        } finally {
+            loadingFeatures = false;
+            if (isAlive() && !state.captchaRequest) reload.disabled = false;
         }
     };
     on(reload, 'click', () => state.features ? loadCaptcha() : loadFeatures());
@@ -556,7 +563,11 @@ export function installArtalkComposer(ctx, { root, on, listen, cleanups, signal,
         );
         state.failure = null;
     };
+    const nativeShowNotify = editor.showNotify;
     editor.showNotify = showNotify;
+    cleanups.push(() => {
+        if (editor.showNotify === showNotify) editor.showNotify = nativeShowNotify;
+    });
 
     const nativeShowLoading = editor.showLoading;
     const nativeHideLoading = editor.hideLoading;

@@ -463,14 +463,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return false
     }
 
-    // find the scroll direction
+    // find the scroll direction: ignore zero-delta events (resize/settle) so nav-visible doesn't pop back unexpectedly
+    let flag = ''
     const scrollDirection = currentTop => {
+      if (currentTop === initTop) return flag === 'down'
       const result = currentTop > initTop // true is down & false is up
       initTop = currentTop
       return result
     }
 
-    let flag = ''
     const scrollTask = btf.rafThrottle(() => {
       const currentTop = window.scrollY || document.documentElement.scrollTop
       $header.classList.toggle('scroll-cue-hidden', currentTop > 8)
@@ -531,34 +532,6 @@ document.addEventListener('DOMContentLoaded', () => {
       $tocLink = $cardToc.querySelectorAll('.toc-link')
       $tocPercentage = $cardTocLayout.querySelector('.toc-percentage')
       isExpand = $cardToc.classList.contains('is-expand')
-
-      const tocItemClickFn = e => {
-        const target = e.target.closest('.toc-link')
-        if (!target) return
-
-        e.preventDefault()
-        btf.scrollToDest(btf.getEleTop(document.getElementById(decodeURI(target.getAttribute('href')).replace('#', ''))), 300)
-        if (window.innerWidth < 900) {
-          $cardTocLayout.classList.remove('open')
-        }
-      }
-
-      btf.addEventListenerPjax($cardToc, 'click', tocItemClickFn)
-
-      autoScrollToc = item => {
-        const sidebarHeight = $cardToc.clientHeight
-        const itemOffsetTop = item.offsetTop
-        const itemHeight = item.clientHeight
-        const scrollTop = $cardToc.scrollTop
-        const offset = itemOffsetTop - scrollTop
-        const middlePosition = (sidebarHeight - itemHeight) / 2
-
-        if (offset !== middlePosition) {
-          $cardToc.scrollTop = scrollTop + (offset - middlePosition)
-        }
-      }
-
-      $cardToc.style.display = 'block'
     }
 
     const $articleList = $article.querySelectorAll('h1,h2,h3,h4,h5,h6')
@@ -566,6 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let activeTocItem = null
     let activeParentItems = []
+    let tocLockUntil = 0
 
     const updateTocUI = currentId => {
       const encodedAnchor = currentId ? '#' + encodeURI(decodeURI(currentId)) : ''
@@ -606,13 +580,80 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (isToc) {
+      const safeDecodeHash = raw => {
+        try { return decodeURI(raw) } catch { return raw }
+      }
+      const $cardTocLayout = document.getElementById('card-toc')
+      const tocItemClickFn = e => {
+        const target = e.target.closest('.toc-link')
+        if (!target) return
+
+        e.preventDefault()
+        const targetId = safeDecodeHash(target.getAttribute('href') || '').replace('#', '')
+        const heading = document.getElementById(targetId)
+        if (!heading) return
+        tocLockUntil = performance.now() + 700
+        updateTocUI(targetId)
+        btf.scrollToDest(btf.getEleTop(heading), 300)
+        if (window.innerWidth < 900) {
+          $cardTocLayout.classList.remove('open')
+        }
+      }
+
+      const unlockToc = () => { tocLockUntil = 0 }
+      btf.addEventListenerPjax($cardToc, 'click', tocItemClickFn)
+      btf.addEventListenerPjax(window, 'wheel', unlockToc, { passive: true })
+      btf.addEventListenerPjax(window, 'touchstart', unlockToc, { passive: true })
+      btf.addEventListenerPjax(window, 'scrollend', unlockToc, { passive: true })
+
+      autoScrollToc = item => {
+        const sidebarHeight = $cardToc.clientHeight
+        const itemOffsetTop = item.offsetTop
+        const itemHeight = item.clientHeight
+        const scrollTop = $cardToc.scrollTop
+        const offset = itemOffsetTop - scrollTop
+        const middlePosition = (sidebarHeight - itemHeight) / 2
+
+        if (offset !== middlePosition) {
+          $cardToc.scrollTop = scrollTop + (offset - middlePosition)
+        }
+      }
+
+      $cardToc.style.display = 'block'
+    }
+
+    const articleAnchorClickFn = e => {
+      const link = e.target.closest('a[href^="#"]')
+      if (!link) return
+      const rawHash = link.getAttribute('href')
+      if (!rawHash || rawHash === '#') return
+      let targetId = rawHash.slice(1)
+      try { targetId = decodeURI(targetId) } catch { /* keep raw id */ }
+      const heading = document.getElementById(targetId)
+      if (!heading || !$article.contains(heading)) return
+      e.preventDefault()
+      tocLockUntil = performance.now() + 700
+      updateTocUI(targetId)
+      btf.scrollToDest(btf.getEleTop(heading), 300)
+      if (window.location.hash !== rawHash) {
+        const nextUrl = `${window.location.pathname}${window.location.search}${rawHash}`
+        const nextState = history.state && typeof history.state === 'object'
+          ? { ...history.state, url: `${window.location.origin}${nextUrl}` }
+          : history.state
+        history.replaceState(nextState, '', rawHash)
+      }
+    }
+    btf.addEventListenerPjax($article, 'click', articleAnchorClickFn)
+
     const observerOptions = {
       root: null,
-      rootMargin: '-60px 0px -80% 0px',
+      rootMargin: '0px 0px -80% 0px',
       threshold: 0
     }
 
     const observer = new IntersectionObserver(entries => {
+      if (performance.now() < tocLockUntil) return
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           updateTocUI(entry.target.id)
@@ -629,6 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
         $tocPercentage.textContent = btf.getScrollPercent(currentTop, $article)
       }
 
+      if (performance.now() < tocLockUntil) return
       if (currentTop === 0) {
         updateTocUI('')
       } else if (currentTop + window.innerHeight >= document.documentElement.scrollHeight - 10) {
