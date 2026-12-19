@@ -1,6 +1,6 @@
 import { blogArtalkJSON, bridgeArtalkEditorApi, formatCommentError } from './artalk/api.js?v=4fc545aa71';
 import { decorateArtalkComment } from './artalk/comment-node.js?v=49eac766b8';
-import { installArtalkComposer, validateArtalkForm } from './artalk/composer.js?v=9bb81dc072';
+import { installArtalkComposer, validateArtalkForm } from './artalk/composer.js?v=3f74ea63f8';
 import {
     COMPATIBLE_API_VERSIONS,
     UPSTREAM_API_VERSION,

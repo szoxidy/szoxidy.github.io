@@ -998,6 +998,7 @@ html[data-theme="dark"] :is(#article-container, .fancybox__container) img[src*="
     --trans-light: rgba(255, 255, 255, 0.94);
     --trans-dark: color-mix(in srgb, var(--palette-dark-surface) 86%, transparent);
     --card-surface: var(--trans-light);
+    --toc-mobile-surface: #ffffff;
     --nav-surface: rgba(255, 255, 255, 0.9);
     --menu-surface: rgba(255, 255, 255, 0.92);
     --menu-shadow: 0 0 8px rgba(20, 40, 45, 0.12), 0 8px 24px rgba(20, 40, 45, 0.18);
@@ -1124,6 +1125,7 @@ html[data-theme="dark"] :is(#article-container, .fancybox__container) img[src*="
     --active-text: var(--selection-text);
     --toc-hover-bg: color-mix(in srgb, var(--active-bg) 42%, transparent);
     --card-surface: var(--trans-dark);
+    --toc-mobile-surface: var(--palette-dark-surface);
     --nav-surface: var(--trans-dark);
     --menu-surface: color-mix(in srgb, var(--palette-dark-accent) 8%, rgba(61, 69, 73, 0.9));
     --menu-shadow: 0 0 8px rgba(0, 0, 0, 0.16), 0 8px 24px rgba(0, 0, 0, 0.24);
@@ -1827,6 +1829,14 @@ html.with-fancybox {
     color: var(--active-text);
 }
 
+/* 移动端目录是悬浮面板，使用实体表面遮住滚动中的正文。 */
+@media screen and (max-width: 900px) {
+    #aside-content #card-toc {
+        background: var(--toc-mobile-surface);
+        box-shadow: var(--menu-shadow);
+    }
+}
+
 /* 首页右侧栏：桌面端到达内容区后整体吸顶 */
 @media screen and (min-width: 901px) {
     #aside-content .card-info .author-info-description {
@@ -2042,6 +2052,11 @@ div#tag {
 /* 移动端抽屉菜单：左右对称、统一行高与图标垂直居中、层级缩进对齐。 */
 #sidebar #sidebar-menus {
     padding-left: 0;
+    transition: transform 0.3s cubic-bezier(.22, 1, .36, 1);
+}
+
+#sidebar #sidebar-menus.open > :nth-child(n) {
+    animation: none;
 }
 
 #sidebar #sidebar-menus .menus_items {
@@ -2074,37 +2089,53 @@ div#tag {
     line-height: 1;
 }
 
+#sidebar #sidebar-menus .menus_items .site-page.group {
+    margin-bottom: 0;
+}
+
+@media (hover: none) {
+    #sidebar #sidebar-menus .menus_items .site-page.group:hover {
+        background: transparent;
+        box-shadow: none;
+        color: var(--font-color);
+        transition: none;
+    }
+}
+
 #sidebar #sidebar-menus .menus_items .site-page.group > i:last-child {
     position: static;
     margin-left: auto;
     font-size: 0.8em;
     transform: rotate(0deg);
-    transition: transform 0.22s ease;
+    transition: transform 260ms cubic-bezier(.4, 0, .2, 1);
 }
 
 #sidebar #sidebar-menus .menus_items .site-page.group.hide > i:last-child {
     transform: rotate(90deg);
 }
 
-#sidebar #sidebar-menus .menus_items .menus_item_child {
-    margin: 2px 0 4px 23px;
+/* 保持文字和裁剪方式不变，仅由 animatePanel 过渡实际高度。 */
+#sidebar #sidebar-menus .menus_items .menus_item > .site-page.group + .menus_item_child {
+    margin: 0 0 0 23px;
     padding: 0 0 0 12px;
     border-left: 1px solid var(--accent-border);
+    overflow: hidden;
+    max-height: none;
+    opacity: 1;
     transform: none;
-    transition: max-height 0.24s ease, opacity 0.2s ease, margin 0.2s ease;
+    will-change: auto;
+    transition: none;
 }
 
 #sidebar #sidebar-menus .menus_items .site-page.group.hide + .menus_item_child {
-    max-height: 0;
-    margin-block: 0;
-    opacity: 0;
-    transform: none;
+    height: 0;
 }
 
-#sidebar #sidebar-menus .menus_items .site-page.group:not(.hide) + .menus_item_child {
-    max-height: 400px;
-    opacity: 1;
-    transform: none;
+@media (prefers-reduced-motion: reduce) {
+    #sidebar #sidebar-menus,
+    #sidebar #sidebar-menus .menus_items .site-page.group > i:last-child {
+        transition: none;
+    }
 }
 
 #sidebar #sidebar-menus .menus_items .menus_item_child a.site-page.child {

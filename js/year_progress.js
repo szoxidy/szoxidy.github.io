@@ -34,15 +34,13 @@
             const hours = totalHours % 24;
             const minutes = Math.floor((remainingMs % 3_600_000) / 60_000);
             const seconds = Math.floor((remainingMs % 60_000) / 1000);
-            if (days > 0) {
-                seasonalNote = `距下一年还有 ${days} 天 ${hours} 小时`;
-            } else if (hours > 0) {
-                seasonalNote = `距下一年还有 ${hours} 小时 ${minutes} 分`;
-            } else if (minutes > 0) {
-                seasonalNote = `距下一年还有 ${minutes} 分钟 ${seconds} 秒`;
-            } else {
-                seasonalNote = `距下一年还有 ${Math.max(1, seconds)} 秒`;
-            }
+            const parts = [
+                days > 0 ? `${days} 天` : '',
+                hours > 0 ? `${hours} 小时` : '',
+                minutes > 0 ? `${minutes} ${days === 0 && hours === 0 ? '分钟' : '分'}` : '',
+                seconds > 0 ? `${seconds} 秒` : ''
+            ].filter(Boolean);
+            seasonalNote = `距下一年还有 ${parts.slice(0, 2).join(' ') || '1 秒'}`;
         } else if (month === 1 && day <= 7) {
             seasonalNote = '新年快乐';
         }

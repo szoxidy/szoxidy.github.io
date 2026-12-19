@@ -6,7 +6,7 @@ import {
 } from '../lib/comment-shared.js?v=94b74f8636';
 import { prefersReducedMotion } from '../lib/lifecycle.js?v=7101918e85';
 import { readBooleanPref, writeBooleanPref } from '../lib/storage.js?v=3545997d60';
-import { animatePanel } from '../ui-motion.js?v=70b3e73716';
+import { animatePanel } from '../ui-motion.js?v=4d16585447';
 import { blogArtalkJSON, bridgeArtalkEditorApi, bridgeArtalkPanels, formatCommentError } from './api.js?v=4fc545aa71';
 import { ARTALK_PREFERENCE_KEYS, button, checkbox, element, icon, notifyComment } from './config.js?v=e6d2a90ddb';
 import { completeArtalkUserAgent, previewAvatar } from './profile.js?v=fa38c1a4b5';
