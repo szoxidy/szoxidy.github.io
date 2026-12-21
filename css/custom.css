@@ -138,6 +138,7 @@ body #footer {
     transform: translateX(-1.5rem) scale(0.96);
     transform-origin: top left;
     transition: opacity 0.2s ease, transform 0.2s ease;
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -1565,6 +1566,7 @@ html.with-fancybox {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
     background: var(--card-surface);
+    -webkit-backdrop-filter: var(--backdrop-filter);
     backdrop-filter: var(--backdrop-filter);
     -webkit-backdrop-filter: var(--backdrop-filter);
     border-radius: 8px;
@@ -1727,6 +1729,7 @@ html.with-fancybox {
 /* 首页侧栏卡片 */
 #aside-content .card-widget {
     background: var(--card-surface);
+    -webkit-backdrop-filter: var(--backdrop-filter);
     backdrop-filter: var(--backdrop-filter);
     -webkit-backdrop-filter: var(--backdrop-filter);
     border-radius: 18px;
@@ -1894,6 +1897,7 @@ div#archive,
 div#category,
 div#tag {
     background: var(--card-surface);
+    -webkit-backdrop-filter: var(--backdrop-filter);
     backdrop-filter: var(--backdrop-filter);
     -webkit-backdrop-filter: var(--backdrop-filter);
     border: var(--border-style);
@@ -1917,6 +1921,7 @@ div#page.nc {
     padding: 40px;
     border: 0;
     background: var(--card-surface);
+    -webkit-backdrop-filter: var(--backdrop-filter);
     backdrop-filter: var(--backdrop-filter);
     -webkit-backdrop-filter: var(--backdrop-filter);
 }
@@ -1947,6 +1952,7 @@ div#tag {
 /* 导航栏 */
 #page-header.nav-fixed #nav {
     background: var(--nav-surface);
+    -webkit-backdrop-filter: var(--backdrop-filter);
     backdrop-filter: var(--backdrop-filter);
     -webkit-backdrop-filter: var(--backdrop-filter);
 }
@@ -2023,6 +2029,7 @@ div#tag {
     margin-top: 6px;
     padding: 6px;
     background: var(--menu-surface);
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border: var(--border-style);
@@ -2207,6 +2214,7 @@ div#tag {
     top: 10%;
     left: 10%;
     background-color: var(--menu-surface);
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow: var(--menu-shadow);
