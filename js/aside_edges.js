@@ -31,10 +31,13 @@ const updateAsideEdges = () => {
     } else {
         aside.style.removeProperty('--aside-viewport-height');
     }
+    const scrolledTop = scrollable ? Math.max(0, aside.scrollTop) : 0;
     const remaining = scrollable ? Math.max(0, aside.scrollHeight - aside.clientHeight - aside.scrollTop) : 0;
+    aside.style.setProperty('--aside-edge-top-fade', `${Math.min(48, scrolledTop, aside.clientHeight / 2)}px`);
+    aside.style.setProperty('--aside-edge-top-corner', `${Math.min(20, scrolledTop / 3, aside.clientHeight / 4)}px`);
     aside.style.setProperty('--aside-edge-fade', `${Math.min(48, remaining, aside.clientHeight / 2)}px`);
     aside.style.setProperty('--aside-edge-corner', `${Math.min(20, remaining / 3, aside.clientHeight / 4)}px`);
-    aside.classList.toggle('aside-scroll-edges', remaining > 1);
+    aside.classList.toggle('aside-scroll-edges', scrolledTop > 1 || remaining > 1);
     const animateCards = scrollable && window.matchMedia('(min-width: 901px)').matches && !asideMotion?.matches;
     aside.classList.toggle('aside-card-entry', animateCards);
     if (!animateCards) {

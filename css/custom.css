@@ -1860,11 +1860,11 @@ html.with-fancybox {
         transition: top 0.3s ease;
     }
 
-    /* 下方还有内容时柔化裁切；接近末尾时逐渐收回，最后一张卡片完整显示。 */
+    /* 上下还有溢出内容时对称柔化裁切；回到顶/底时对应一端自然收回，卡片完整显示。 */
     #page-header.full_page + .layout > #aside-content.aside-scroll-edges {
-        border-radius: 0 0 var(--aside-edge-corner) var(--aside-edge-corner);
-        -webkit-mask-image: linear-gradient(to bottom, var(--aside-mask-solid) calc(100% - var(--aside-edge-fade)), transparent);
-        mask-image: linear-gradient(to bottom, var(--aside-mask-solid) calc(100% - var(--aside-edge-fade)), transparent);
+        border-radius: var(--aside-edge-top-corner, 0px) var(--aside-edge-top-corner, 0px) var(--aside-edge-corner, 0px) var(--aside-edge-corner, 0px);
+        -webkit-mask-image: linear-gradient(to bottom, transparent, var(--aside-mask-solid) var(--aside-edge-top-fade, 0px), var(--aside-mask-solid) calc(100% - var(--aside-edge-fade, 0px)), transparent);
+        mask-image: linear-gradient(to bottom, transparent, var(--aside-mask-solid) var(--aside-edge-top-fade, 0px), var(--aside-mask-solid) calc(100% - var(--aside-edge-fade, 0px)), transparent);
     }
 
     #page-header.full_page + .layout > #aside-content::-webkit-scrollbar {
