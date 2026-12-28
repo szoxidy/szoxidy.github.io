@@ -720,6 +720,8 @@ document.addEventListener('DOMContentLoaded', () => {
       $body.classList.add('read-mode')
       newEle.type = 'button'
       newEle.className = 'exit-readmode'
+      newEle.title = '退出阅读模式'
+      newEle.setAttribute('aria-label', '退出阅读模式')
       newEle.innerHTML = '<i class="fas fa-sign-out-alt"></i>'
       newEle.addEventListener('click', exitReadMode)
       $body.appendChild(newEle)
@@ -728,8 +730,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const willChangeMode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
       if (willChangeMode === 'dark') {
         btf.activateDarkMode()
+        GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow(GLOBAL_CONFIG.Snackbar.day_to_night)
       } else {
         btf.activateLightMode()
+        GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow(GLOBAL_CONFIG.Snackbar.night_to_day)
       }
       btf.saveToLocal.set('theme', willChangeMode, 2)
       handleThemeChange(willChangeMode)
@@ -747,29 +751,41 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     'go-up': () => { // Back to top
       btf.scrollToDest(0, 500)
+      GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow('已返回顶部', false, 1600)
     },
-    'hide-aside-btn': () => { // Hide aside
+    to_comment: (p, item, e) => { // Smooth jump to comment section without hash jump
+      const comment = document.getElementById('post-comment')
+      if (!comment) return
+      e?.preventDefault?.()
+      btf.scrollToDest(btf.getEleTop(comment), 500)
+      GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow('已直达评论区', false, 1600)
+    },
+    'hide-aside-btn': () => { // Hide aside while anchoring visible reading block
       const $htmlDom = document.documentElement.classList
       const saveStatus = $htmlDom.contains('hide-aside') ? 'show' : 'hide'
+      const container = document.getElementById('article-container') || document.getElementById('post') || document.getElementById('recent-posts')
+      const blocks = container ? container.querySelectorAll('h1, h2, h3, h4, p, pre, figure, li, .recent-post-item') : []
+      let anchor = null
+      let anchorTop = 0
+      for (const block of blocks) {
+        const rect = block.getBoundingClientRect()
+        if (rect.bottom > 70 && rect.top < window.innerHeight) {
+          anchor = block
+          anchorTop = rect.top
+          break
+        }
+      }
       btf.saveToLocal.set('aside-status', saveStatus, 2)
       $htmlDom.toggle('hide-aside')
-    },
-    'mobile-toc-button': (p, item) => { // Show mobile toc
-      const tocEle = document.getElementById('card-toc')
-      tocEle.style.transition = 'transform 0.3s ease-in-out'
-
-      const tocEleHeight = tocEle.clientHeight
-      const btData = item.getBoundingClientRect()
-
-      const tocEleBottom = window.innerHeight - btData.bottom - 30
-      if (tocEleHeight > tocEleBottom) {
-        tocEle.style.transformOrigin = `right ${tocEleHeight - tocEleBottom - btData.height / 2}px`
+      if (anchor) {
+        const delta = anchor.getBoundingClientRect().top - anchorTop
+        if (Math.abs(delta) > 1) {
+          window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' })
+        }
       }
-
-      tocEle.classList.toggle('open')
-      tocEle.addEventListener('transitionend', () => {
-        tocEle.style.cssText = ''
-      }, { once: true })
+    },
+    'mobile-toc-button': () => { // Show mobile toc (side-aware via CSS :has)
+      document.getElementById('card-toc')?.classList.toggle('open')
     },
     'chat-btn': () => { // Show chat
       window.chatBtnFn()
@@ -782,8 +798,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('rightside').addEventListener('click', e => {
     const $target = e.target.closest('[id]')
     if ($target && rightSideFn[$target.id]) {
-      rightSideFn[$target.id](e.currentTarget, $target)
+      rightSideFn[$target.id](e.currentTarget, $target, e)
     }
+  })
+
+  document.addEventListener('click', e => {
+    const tocEle = document.getElementById('card-toc')
+    if (!tocEle || !tocEle.classList.contains('open') || window.innerWidth > 900) return
+    if (tocEle.contains(e.target) || e.target.closest?.('#mobile-toc-button')) return
+    tocEle.classList.remove('open')
   })
 
   /**

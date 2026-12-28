@@ -105,6 +105,9 @@
     grid-auto-columns: minmax(0, 1fr);
     gap: 3px;
     margin-top: 10px;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
 }
 .blog-status__day {
     height: 22px;
@@ -124,7 +127,8 @@
 .blog-status__day[data-state="degraded"] { background: var(--status-degraded); }
 .blog-status__day[data-state="down"] { background: var(--status-down); }
 .blog-status__day:hover,
-.blog-status__day:focus-visible {
+.blog-status__day:focus-visible,
+.blog-status__day.is-active {
     translate: 0 -2px;
     box-shadow: 0 0 0 2px var(--card-bg, var(--on-solid)), 0 0 0 3px var(--status-up);
 }

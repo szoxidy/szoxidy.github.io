@@ -71,8 +71,8 @@
         const currentHour = new Date(now).getHours();
         const isOpen = currentHour >= 8 && currentHour < 22;
         const badgeUrl = isOpen
-            ? 'https://img.shields.io/badge/本站点-营业中-6adea8?style=social&logo=php'
-            : 'https://img.shields.io/badge/本站点-打烊了-6adea8?style=social&logo=apache';
+            ? '/img/badges/status-open.svg?v=a9b9d40ac1'
+            : '/img/badges/status-closed.svg?v=00e8ffd71b';
         const badgeTitle = isOpen
             ? '距离百年老站也就差不到一百年~'
             : '这个点了应该去睡觉啦，熬夜对身体不好哦';

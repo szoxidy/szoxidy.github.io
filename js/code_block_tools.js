@@ -148,6 +148,18 @@ const rememberGutterWidth = figure => {
     }
 };
 
+const syncHorizontalScrollHint = figure => {
+    if (typeof figure.querySelector !== 'function') return;
+    const panel = figure.querySelector('.code-collapse-body > table, .code-collapse-body > pre');
+    if (!panel || figure.classList.contains('code-wrap-enabled') || figure.classList.contains('code-fullpage')) {
+        figure.classList.remove('has-scroll-right');
+        return;
+    }
+    const hasMoreRight = panel.scrollWidth - panel.clientWidth > 2
+        && panel.scrollLeft + panel.clientWidth < panel.scrollWidth - 2;
+    figure.classList.toggle('has-scroll-right', hasMoreRight);
+};
+
 export const syncLineHeights = figure => {
     if (!figure.isConnected) return;
     // Transformed rectangles during fullscreen motion aren't layout line heights.
@@ -156,6 +168,7 @@ export const syncLineHeights = figure => {
 
     if (!figure.classList.contains('code-wrap-enabled') || figure.classList.contains('code-lines-hidden')) {
         heightLimitRefreshers.get(figure)?.();
+        syncHorizontalScrollHint(figure);
         return;
     }
 
@@ -168,6 +181,7 @@ export const syncLineHeights = figure => {
         if (numberLines[index]) numberLines[index].style.height = `${height}px`;
     });
     heightLimitRefreshers.get(figure)?.();
+    syncHorizontalScrollHint(figure);
 };
 
 export const scheduleLineSync = figure => {
@@ -507,6 +521,11 @@ export const enhanceFigure = figure => {
     figure.classList.add('code-tools-enhanced');
     const codeBody = wrapCodeContent(figure, toolbar);
     prepareHeightLimit(figure, codeBody);
+    const scrollPanel = codeBody?.querySelector(':scope > table, :scope > pre');
+    if (scrollPanel) {
+        scrollPanel.addEventListener('scroll', () => syncHorizontalScrollHint(figure), { passive: true });
+        syncHorizontalScrollHint(figure);
+    }
 
     const copyButton = toolbar.querySelector('.copy-button');
     const fullpageButton = toolbar.querySelector('.fullpage-button');

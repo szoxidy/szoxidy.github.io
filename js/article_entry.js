@@ -122,7 +122,10 @@
         const list = card.closest('#recent-posts');
         list?.classList.add('article-entry-list-pending');
         list?.setAttribute('aria-busy', 'true');
-        const state = { preview, card, list, moved: false, loaded: false, cancelled: false, width: window.innerWidth };
+        const state = {
+            preview, card, list, moved: false, loaded: false, cancelled: false,
+            width: window.innerWidth, scrollY: window.scrollY || 0
+        };
         active = state;
         // Resolve the same responsive height used by the destination header.
         const measure = document.createElement('div');
@@ -185,5 +188,10 @@
         if (crossesLayout || Math.abs(width - active.width) > 80) clear();
         else releaseAside(active);
     });
+    window.addEventListener('scroll', () => {
+        if (!active || active.revealing || window.innerWidth > 900) return;
+        // 移动端单列布局下，弱网加载时如果读者开始下滑，立刻撤销浮层避免压在个人资料卡上。
+        if (Math.abs((window.scrollY || 0) - active.scrollY) > 12) clear();
+    }, { passive: true });
     reducedMotion.addEventListener('change', clear);
 })();

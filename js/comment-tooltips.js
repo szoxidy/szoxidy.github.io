@@ -3,8 +3,14 @@ let bubble;
 let active;
 let restoreTitle;
 let owner;
+let autoHideTimer = null;
+
+const isTouchOnly = () => Boolean(window.matchMedia?.('(hover: none) and (pointer: coarse)').matches);
+const isCaptchaTarget = target => Boolean(target?.matches('.blog-math-captcha, .blog-artalk-captcha'));
 
 function hide() {
+    window.clearTimeout(autoHideTimer);
+    autoHideTimer = null;
     if (bubble) bubble.dataset.visible = 'false';
     restoreTitle?.();
     restoreTitle = null;
@@ -13,7 +19,7 @@ function hide() {
 
 function targetFor(root, node) {
     if (!(node instanceof Element)) return null;
-    const target = node.closest('.blog-math-captcha, .comment-extra-field')
+    const target = node.closest('.blog-math-captcha, .blog-artalk-captcha, .comment-extra-field')
         || node.closest('[data-comment-tooltip], time[data-full-date], [title]');
     if (!target || !root.contains(target)) return null;
     if (target.matches('.comment-extra-field') && target.closest('.comment-extra-panel')?.dataset.tooltipReady !== 'true') return null;
@@ -23,10 +29,11 @@ function targetFor(root, node) {
     return text?.trim() ? { target, text: text.trim() } : null;
 }
 
-function show(root, node) {
+function show(root, node, duration = 0) {
     const info = targetFor(root, node);
     if (!info) return;
-    if (active === info.target && bubble?.textContent === info.text) return;
+    if (!duration && isTouchOnly() && !isCaptchaTarget(info.target)) return;
+    if (active === info.target && bubble?.textContent === info.text && bubble?.dataset.visible === 'true') return;
     hide();
     if (!bubble) {
         bubble = document.createElement('div');
@@ -45,11 +52,14 @@ function show(root, node) {
     const titled = [active, ...active.querySelectorAll('[title]')].filter(el => el.hasAttribute('title'));
     const titles = titled.map(el => [el, el.getAttribute('title')]);
     titles.forEach(([el]) => el.removeAttribute('title'));
+    const addedAriaLabel = !active.hasAttribute('aria-label') && !active.textContent?.trim();
+    if (addedAriaLabel) active.setAttribute('aria-label', info.text);
     const previousDescription = active.getAttribute('aria-describedby');
     active.setAttribute('aria-describedby', [previousDescription, bubble.id].filter(Boolean).join(' '));
     const anchor = active;
     restoreTitle = () => {
         titles.forEach(([el, title]) => { if (!el.hasAttribute('title')) el.setAttribute('title', title); });
+        if (addedAriaLabel) anchor.removeAttribute('aria-label');
         if (previousDescription === null) anchor.removeAttribute('aria-describedby');
         else anchor.setAttribute('aria-describedby', previousDescription);
     };
@@ -66,10 +76,13 @@ function show(root, node) {
     // Commit the hidden state before entering, including when switching targets.
     void bubble.offsetWidth;
     bubble.dataset.visible = 'true';
+    if (duration > 0) {
+        autoHideTimer = window.setTimeout(hide, duration);
+    }
 }
 
 export function refreshCommentTooltip(root) {
-    if (owner === root && active) show(root, active);
+    if (owner === root && active) show(root, active, isTouchOnly() && !isCaptchaTarget(active) ? 2200 : 0);
 }
 
 export function improveCommentTooltips(root) {
@@ -85,5 +98,11 @@ export function improveCommentTooltips(root) {
     root.addEventListener('focusout', event => {
         if (owner !== root || active?.contains(event.relatedTarget)) return;
         hide();
+    });
+    root.addEventListener('change', event => {
+        const input = event.target;
+        if (!(input instanceof Element) || input.tagName !== 'INPUT' || input.type !== 'checkbox') return;
+        if (!input.checked) hide();
+        else if (isTouchOnly()) show(root, input, 2200);
     });
 }

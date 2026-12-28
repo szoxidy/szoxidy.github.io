@@ -1,4 +1,4 @@
-import { improveCommentTooltips, refreshCommentTooltip } from '../comment-tooltips.js?v=a0189d5080';
+import { improveCommentTooltips, refreshCommentTooltip } from '../comment-tooltips.js?v=2dc7c5be25';
 import {
     SEND_BUTTON_STATES,
     normalizePreviewWebsiteUrl,

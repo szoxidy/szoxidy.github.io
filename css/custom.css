@@ -457,9 +457,9 @@ body.article-entry-pending #body-wrap.post #post {
 }
 
 #post .post-copyright .post-copyright__notice--compact {
-    white-space: nowrap;
-    font-size: clamp(10px, 2.6vw, 15px);
-    letter-spacing: -0.01em;
+    white-space: normal;
+    font-size: inherit;
+    letter-spacing: normal;
 }
 
 /* 行内代码用于标识命令、路径和符号，区别于错误提示的红色。 */
@@ -1327,6 +1327,26 @@ html.with-fancybox {
     }
 }
 
+/* 手机竖屏及粗指针横屏下直接左右滑切图，隐藏 Fancybox 6 压在横图边缘的左右箭头。 */
+@media (max-width: 768px), (max-height: 500px) and (any-pointer: coarse) {
+    .blog-lightbox .f-carousel__nav,
+    .blog-lightbox .f-button.is-arrow,
+    .blog-lightbox [data-carousel-go-prev],
+    .blog-lightbox [data-carousel-go-next] {
+        display: none !important;
+    }
+}
+
+@media (max-height: 500px) and (max-width: 960px) {
+    .blog-lightbox .fancybox__carousel {
+        padding: 16px 24px calc(68px + env(safe-area-inset-bottom));
+    }
+
+    .blog-lightbox .f-carousel__toolbar {
+        bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .blog-lightbox *,
     .blog-lightbox *::before,
@@ -1543,6 +1563,64 @@ html.with-fancybox {
 #rightside > div > button:hover,
 #rightside > div > a:hover {
     background-color: var(--toolbar-hover) !important;
+}
+
+#rightside > div > button[hidden],
+#rightside > div > a[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 768px), (max-height: 500px) and (any-pointer: coarse) {
+    #rightside {
+        bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+
+    #rightside.side-switchable {
+        right: 8px;
+    }
+
+    #rightside.side-switchable.toolbar-on-left {
+        left: 8px;
+        right: auto;
+    }
+}
+
+/* 桌面端悬浮侧栏按钮时的即时浮窗标签，由 side_toolbar.js 定位避免被 overflow:hidden 裁切。 */
+.rightside-tooltip {
+    position: fixed;
+    z-index: 120;
+    padding: 5px 10px;
+    border: 1px solid var(--code-tooltip-border);
+    border-radius: 6px;
+    background: var(--code-tooltip-bg);
+    box-shadow: var(--code-tooltip-shadow);
+    color: var(--code-tooltip-text);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(4px, 0, 0);
+    transition: opacity 140ms ease, transform 160ms ease, visibility 0s 160ms;
+}
+
+.rightside-tooltip[data-side="right"] {
+    transform: translate3d(-4px, 0, 0);
+}
+
+.rightside-tooltip[data-visible="true"] {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rightside-tooltip {
+        transition: none;
+        transform: none;
+    }
 }
 
 #aside-content #card-toc .toc-content .toc-link.active {
@@ -1832,11 +1910,46 @@ html.with-fancybox {
     color: var(--active-text);
 }
 
-/* 移动端目录是悬浮面板，使用实体表面遮住滚动中的正文。 */
+/* 移动端目录是悬浮面板，使用实体表面遮住滚动中的正文，并随工具栏左右侧对齐弹出。 */
 @media screen and (max-width: 900px) {
     #aside-content #card-toc {
+        right: 52px;
+        left: auto;
+        bottom: calc(18px + env(safe-area-inset-bottom));
+        max-height: calc(100dvh - 80px - env(safe-area-inset-bottom));
         background: var(--toc-mobile-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
         box-shadow: var(--menu-shadow);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translate3d(14px, 0, 0);
+        transform-origin: right bottom;
+        transition: opacity 200ms cubic-bezier(.22, 1, .36, 1), transform 220ms cubic-bezier(.22, 1, .36, 1), visibility 0s 220ms;
+    }
+
+    body:has(#rightside.toolbar-on-left) #aside-content #card-toc {
+        left: 52px;
+        right: auto;
+        transform: translate3d(-14px, 0, 0);
+        transform-origin: left bottom;
+    }
+
+    #aside-content #card-toc.open,
+    body:has(#rightside.toolbar-on-left) #aside-content #card-toc.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translate3d(0, 0, 0);
+        transition-delay: 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #aside-content #card-toc {
+            transition: none;
+            transform: none;
+        }
     }
 }
 
@@ -1889,6 +2002,12 @@ html.with-fancybox {
 
 /* 禁止图片原生拖动，保留灯箱的指针缩放和平移。 */
 img { -webkit-user-drag: none; }
+
+/* 单双栏切换直接落位，避免正文宽度 300ms 逐帧过渡导致全文连续折行抖动。 */
+.layout > div:first-child,
+.layout > div:first-child:not(.nc) {
+    transition: none;
+}
 
 /* 文章页、归档页、分类页、标签页、普通页面 */
 div#post,
@@ -2160,6 +2279,19 @@ div#tag {
 .read-mode #post,
 .read-mode #post > .post-body,
 .read-mode #article-container :is(h1, h2, h3, h4, h5, h6) { transition: none; }
+
+/* 保留手机端右下角 / 桌面端右上角原生布局，修正退出按钮内图标垂直水平居中。 */
+.read-mode .exit-readmode {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    line-height: 1;
+}
+
+.read-mode .exit-readmode > i {
+    display: block;
+    line-height: 1;
+}
 
 .read-mode #page-header {
     display: none !important;
@@ -2447,6 +2579,16 @@ div#tag {
     opacity: 0.42;
 }
 
+@media (hover: none), (any-pointer: coarse) {
+    #article-container figure.highlight .highlight-tools > i {
+        opacity: 0.72;
+    }
+
+    #article-container figure.highlight .highlight-tools > i[data-code-tooltip]::after {
+        display: none;
+    }
+}
+
 #article-container figure.highlight .highlight-tools > i:hover,
 #article-container figure.highlight .highlight-tools > i:focus-visible {
     color: var(--default-bg-color);
@@ -2549,8 +2691,26 @@ div#tag {
 }
 
 #article-container figure.highlight .code-collapse-body {
+    position: relative;
     min-height: 0;
     overflow: hidden;
+}
+
+/* 可横向滚动且未折行时，右侧加柔和渐隐提示避免代码行硬切割。 */
+#article-container figure.highlight.has-scroll-right:not(.code-wrap-enabled):not(.code-fullpage) .code-collapse-body::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(to right, transparent, var(--hl-bg));
+}
+
+#article-container figure.highlight.code-height-limited.has-scroll-right:not(.code-wrap-enabled):not(.code-fullpage) .code-collapse-body::after {
+    bottom: 31px;
 }
 
 #article-container figure.highlight .highlight-tools.closed + .code-collapse-shell {
@@ -3055,7 +3215,8 @@ div#tag {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    font-family: inherit;
+    /* 评论内容含任意访客汉字，脱离正文子集楷体改用统一系统无衬线栈，避免楷体与黑体混排。 */
+    font-family: var(--comment-font-sans);
     font-size: 15px;
     line-height: 2;
     color: var(--comment-text);
@@ -3472,9 +3633,9 @@ div#tag {
     margin: 0;
     padding: 18px 20px;
     overflow: visible;
-    border: 0;
+    border: 1px solid var(--comment-border);
     border-radius: 12px;
-    background: var(--comment-surface);
+    background: var(--comment-input-bg);
     color: var(--comment-text);
     font-size: 15px;
     line-height: 1.85;
@@ -3493,6 +3654,7 @@ div#tag {
 }
 #artalk-wrap .blog-artalk-preview-identity { --reader-avatar: 44px; --reader-rail: 52px; --reader-gap: 12px; --reader-padding: 16px; }
 #artalk-wrap .blog-artalk-preview-identity[data-reply="true"] { --reader-avatar: 32px; --reader-rail: 44px; --reader-gap: 8px; --reader-padding: 12px; padding: 12px 0; min-height: 78px; }
+#artalk-wrap .blog-artalk-preview-identity > .atk-main > .atk-body { margin-top: 8px; }
 #artalk-wrap .blog-artalk-preview-avatar { display: block; border-radius: 50%; object-fit: cover; }
 #artalk-wrap .blog-artalk-preview-main { min-width: 0; }
 #artalk-wrap .blog-artalk-preview-nick { color: var(--comment-text); }
@@ -3502,10 +3664,6 @@ div#tag {
 #artalk-wrap .atk-header > .atk-nick a:hover { color: var(--accent-hover); }
 #artalk-wrap .blog-artalk-preview-content { overflow-wrap: anywhere; }
 #artalk-wrap .blog-artalk-plain { white-space: pre-wrap; }
-#artalk-wrap :is(.atk-editor-plug-preview, .atk-content) :is(strong, b) { -webkit-text-stroke: .025em currentColor; }
-#artalk-wrap a.blog-artalk-preview-nick,
-#artalk-wrap .atk-header > .atk-nick a { -webkit-text-stroke: .012em currentColor; }
-#artalk-wrap :is(.atk-send-btn, .blog-artalk-preview-btn) > span { -webkit-text-stroke: .012em currentColor; }
 #artalk-wrap .atk-editor-plug-preview a:not(.blog-artalk-preview-nick) { color: var(--comment-accent); text-decoration: underline; text-underline-offset: 3px; }
 #artalk-wrap :is(.atk-editor-plug-preview, .atk-content) :is(pre, code) {
     font-family: "JetBrains Mono Bold", "Cascadia Code", "Cascadia Mono", Consolas, "SFMono-Regular", "Liberation Mono", "PingFang SC", "Microsoft YaHei", monospace;
@@ -3515,7 +3673,20 @@ div#tag {
     letter-spacing: 0;
     -webkit-text-stroke: 0;
 }
-#artalk-wrap :is(.atk-editor-plug-preview, .atk-content) pre code { font-size: 14px; line-height: 1.75; }
+#artalk-wrap :is(.atk-editor-plug-preview, .atk-content) pre {
+    margin: 0.65em 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--comment-code-bg);
+    overflow-x: auto;
+}
+#artalk-wrap :is(.atk-editor-plug-preview, .atk-content) :not(pre) > code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--comment-code-bg);
+    font-size: 0.9em;
+}
+#artalk-wrap :is(.atk-editor-plug-preview, .atk-content) pre code { font-size: 14px; line-height: 1.75; background: transparent; padding: 0; }
 #artalk-wrap .atk-editor-plug-preview img { max-width: 100%; height: auto; }
 #artalk-wrap .atk-editor-plug-preview table { display: block; max-width: 100%; overflow-x: auto; }
 #artalk-wrap .atk-main-editor > .atk-loading { border-radius: inherit; }
@@ -3523,9 +3694,9 @@ div#tag {
 /* Preserve the old reading card, including its 24px/28px padding. */
 #artalk-wrap > .atk-list { min-width: 0; margin-top: 0; padding: 24px 28px; border: 0; border-radius: 14px; background: var(--comment-surface); color: var(--comment-text); scroll-margin-top: 80px; }
 #artalk-wrap .atk-list-header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; padding: 0; font-size: 1.25rem; font-weight: 700; line-height: 1; }
-#artalk-wrap .blog-artalk-list-title { margin: 0; }
+#artalk-wrap .blog-artalk-list-title { margin: 0; flex-shrink: 0; }
 #artalk-wrap .atk-comment-count,
-#artalk-wrap .atk-comment-count-num { margin: 0; color: var(--comment-placeholder); font-size: 13px; }
+#artalk-wrap .atk-comment-count-num { margin: 0; color: var(--comment-placeholder); font-size: 13px; white-space: nowrap; flex-shrink: 0; }
 #artalk-wrap .atk-right-action { flex: 0 0 auto; margin-left: auto; gap: 8px; }
 #artalk-wrap .blog-artalk-list-tool { display: inline-grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; margin: 0; padding: 7px; border: 0; border-radius: 8px; background: transparent; color: var(--comment-placeholder); font-size: 16px; line-height: 1; cursor: pointer; transition: opacity 180ms ease, color 180ms ease, background-color 180ms ease; }
 #artalk-wrap .blog-artalk-list-tool:is(:hover, [aria-expanded="true"]) { color: var(--comment-accent); background: var(--comment-code-bg); box-shadow: none; }
@@ -3587,8 +3758,8 @@ div#tag {
 #artalk-wrap .atk-ua:is([data-agent="linux"], [data-agent="ubuntu"])::before { background-image: url('/plugins/argon-ua/linux.svg?v=3'); }
 #artalk-wrap .atk-comment > .atk-main > .atk-body { position: relative; z-index: 0; min-height: 32px; margin-top: 4px; padding-right: 64px; overflow: visible; }
 #artalk-wrap .atk-comment:has(> .atk-main > .atk-footer .blog-artalk-delete) > .atk-main > .atk-body { padding-right: 180px; }
-#artalk-wrap .atk-comment > .atk-main > .atk-body > .atk-content { max-height: none; overflow: visible; font-size: 16px; line-height: 1.8; word-break: normal; }
-#artalk-wrap .atk-content p { margin: 0 0 .55em; }
+#artalk-wrap .atk-comment > .atk-main > .atk-body > .atk-content { max-height: none; overflow: visible; font-size: 16px; line-height: 1.75; word-break: normal; }
+#artalk-wrap .atk-content p { margin: 0 0 .65em; }
 #artalk-wrap .atk-content p:last-child { margin-bottom: 0; }
 #artalk-wrap :is(.atk-header, .blog-artalk-reply-meta) .atk-reply-at { display: inline-flex; align-items: center; gap: 5px; margin: 0; color: var(--comment-placeholder); font-size: 15px; line-height: inherit; transition: color 180ms ease; }
 #artalk-wrap .atk-header .atk-reply-at > .atk-nick { margin: 0; color: inherit; font-size: inherit; }
@@ -3689,20 +3860,31 @@ div#tag {
     #artalk-wrap .blog-artalk-search-field { flex-basis: 100%; }
 }
 
+/* iOS Safari 输入框字号低于 16px 时会触发自动放大聚焦。 */
+@media (max-width: 768px), (any-pointer: coarse) {
+    #artalk-wrap .blog-artalk-field input,
+    #artalk-wrap .atk-main-editor .atk-textarea,
+    #artalk-wrap .blog-artalk-search input {
+        font-size: 16px;
+    }
+}
+
 @media screen and (max-width: 600px) {
     #artalk-wrap > .atk-list,
     #artalk-wrap .atk-main-editor { padding: 20px 16px; }
     #artalk-wrap .atk-main-editor > .atk-header,
     #artalk-wrap .atk-main-editor > .atk-header[data-captcha="true"] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    #artalk-wrap .atk-main-editor > .atk-bottom { gap: 10px; }
+    #artalk-wrap .atk-main-editor > .atk-bottom { gap: 10px 8px; justify-content: flex-start; }
+    #artalk-wrap .blog-artalk-choices { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; gap: 8px 12px; }
+    #artalk-wrap .atk-plug-btn-wrap { margin-left: 0; margin-right: auto; gap: 6px; }
     #artalk-wrap :is(.atk-send-btn, .blog-artalk-preview-btn, .atk-state-wrap .atk-state-btn) { padding: 9px 12px; }
     #artalk-wrap .blog-artalk-checkbox { font-size: 13px; }
     #artalk-wrap .atk-editor-plug-preview { padding: 14px; font-size: 14px; }
-    #artalk-wrap .blog-artalk-preview-identity { --reader-avatar: 36px; --reader-gap: 10px; }
-    #artalk-wrap .blog-artalk-preview-identity[data-reply="true"] { --reader-avatar: 28px; }
+    #artalk-wrap .blog-artalk-preview-identity { --reader-avatar: 36px; --reader-rail: 36px; --reader-gap: 10px; }
+    #artalk-wrap .blog-artalk-preview-identity[data-reply="true"] { --reader-avatar: 28px; --reader-rail: 28px; --reader-gap: 8px; }
     #artalk-wrap .atk-list-header { gap: 8px; }
     #artalk-wrap .atk-right-action { gap: 2px; }
-    #artalk-wrap .atk-comment-wrap { --reader-avatar: 36px; --reader-gap: 10px; }
+    #artalk-wrap .atk-comment-wrap { --reader-avatar: 36px; --reader-rail: 36px; --reader-gap: 10px; }
     #artalk-wrap .atk-comment > .atk-main > .atk-header { gap: 3px 6px; line-height: 23px; padding-right: 0; }
     #artalk-wrap .atk-comment .atk-header .atk-date { position: static; margin-left: auto; }
     #artalk-wrap .atk-header .atk-ua-wrap { display: none; }
@@ -3712,8 +3894,8 @@ div#tag {
     #artalk-wrap .atk-comment > .atk-main > .atk-footer .atk-actions { justify-content: flex-end; gap: 8px; }
     #artalk-wrap :is(.blog-artalk-reply, .blog-artalk-delete) { position: static; top: auto; right: auto; min-height: 26px; opacity: 1; pointer-events: auto; }
     #artalk-wrap .atk-comment > .atk-main > .atk-body > .atk-content { font-size: 15px; }
-    #artalk-wrap .atk-comment-children { margin-left: -28px; }
-    #artalk-wrap .atk-comment-children > .atk-comment-wrap { --reader-avatar: 28px; margin-left: calc(min(var(--reply-depth, 0), 2) * 10px); }
+    #artalk-wrap .atk-comment-children { margin-left: -20px; }
+    #artalk-wrap .atk-comment-children > .atk-comment-wrap { --reader-avatar: 28px; --reader-rail: 28px; --reader-gap: 8px; margin-left: calc(min(var(--reply-depth, 0), 2) * 10px); }
     #artalk-wrap .atk-comment-children .atk-header > .atk-nick { font-size: 14px; }
     #artalk-wrap .blog-artalk-emoticon-popover .atk-grp[data-type="image"] > .atk-item { width: 16%; }
 }
@@ -3731,12 +3913,64 @@ div#tag {
 
 /* 跨评论服务共享的外层容器与浮动提示样式，无论启用 Artalk 还是 Twikoo 都会打包。 */
 
+:root {
+    --comment-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
 #post-comment {
     margin-top: 24px;
 }
 
 #post-comment > .comment-head:empty {
     display: none;
+}
+
+/* 评论区加载中与失败态兜底卡片，避免弱网或报错时裸字直接浮在壁纸上。 */
+#artalk-wrap[data-comment-state="loading"]:empty,
+#artalk-wrap[data-comment-state="error"]:has(> .blog-artalk-load-error) {
+    padding: 28px 24px;
+    border-radius: 14px;
+    background: var(--comment-surface);
+    color: var(--comment-text);
+    font-family: var(--comment-font-sans);
+}
+
+#artalk-wrap[data-comment-state="loading"]:empty::before {
+    content: '评论加载中…';
+    color: var(--comment-placeholder);
+    font-size: 14px;
+}
+
+#artalk-wrap[data-comment-state="error"]:has(> .blog-artalk-load-error) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+#artalk-wrap .blog-artalk-load-error {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+#artalk-wrap[data-comment-state="error"] > .blog-artalk-load-error + button {
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--comment-send-bg);
+    color: var(--on-solid);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+#artalk-wrap[data-comment-state="error"] > .blog-artalk-load-error + button:hover {
+    background: var(--comment-send-hover);
 }
 
 .comment-floating-tooltip {
@@ -3748,7 +3982,7 @@ div#tag {
     border-radius: 4px;
     background: var(--comment-tooltip-bg);
     color: var(--on-solid);
-    font: inherit;
+    font-family: var(--comment-font-sans);
     font-size: 12px;
     line-height: 1.6;
     overflow-wrap: anywhere;

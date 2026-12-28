@@ -3,7 +3,10 @@ import { onPageReady } from './lib/lifecycle.js?v=7101918e85';
 import { createPostDirectory, isPostUrl, normalizePostUrl } from './lib/post-directory.js?v=54f08a9207';
 import { readStorage, writeStorage } from './lib/storage.js?v=3545997d60';
 
-const supportsCustomContextMenu = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const finePointerMedia = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(any-pointer: fine)')
+    : null;
+let hasFinePointer = finePointerMedia ? finePointerMedia.matches : true;
 const postDirectory = createPostDirectory();
 
 const state = {
@@ -156,30 +159,44 @@ const ensureRightMenuMarkup = () => {
     }
 };
 
-const ensureRightsideCustomButtons = () => {
+const syncMouseModeButton = () => {
     const hidePanel = document.getElementById('rightside-config-hide');
-    const showPanel = document.getElementById('rightside-config-show');
-
-    if (hidePanel && !document.getElementById('mouse-mode-toggle')) {
-        const mouseModeButton = document.createElement('button');
-        mouseModeButton.id = 'mouse-mode-toggle';
-        mouseModeButton.className = 'share';
-        mouseModeButton.type = 'button';
-        mouseModeButton.title = '右键模式';
-        mouseModeButton.innerHTML = '<i class="fa-solid fa-arrow-pointer"></i>';
-        mouseModeButton.addEventListener('click', changeMouseMode);
-        hidePanel.appendChild(mouseModeButton);
+    let mouseModeButton = document.getElementById('mouse-mode-toggle');
+    if (hasFinePointer) {
+        if (hidePanel && !mouseModeButton) {
+            mouseModeButton = document.createElement('button');
+            mouseModeButton.id = 'mouse-mode-toggle';
+            mouseModeButton.className = 'share';
+            mouseModeButton.type = 'button';
+            mouseModeButton.title = '右键模式';
+            mouseModeButton.setAttribute('aria-label', '右键模式');
+            mouseModeButton.innerHTML = '<i class="fa-solid fa-arrow-pointer"></i>';
+            mouseModeButton.addEventListener('click', changeMouseMode);
+            hidePanel.appendChild(mouseModeButton);
+        }
+        if (mouseModeButton) mouseModeButton.hidden = false;
+    } else if (mouseModeButton) {
+        mouseModeButton.hidden = true;
     }
+};
+
+const ensureRightsideCustomButtons = () => {
+    const showPanel = document.getElementById('rightside-config-show');
+    syncMouseModeButton();
 
     if (showPanel && !document.getElementById('go-down')) {
         const goDownButton = document.createElement('button');
         goDownButton.id = 'go-down';
         goDownButton.type = 'button';
         goDownButton.title = '直达底部';
+        goDownButton.setAttribute('aria-label', '直达底部');
         goDownButton.innerHTML = '<i class="fa-solid fa-arrow-down"></i>';
         goDownButton.addEventListener('click', () => {
             if (window.btf) {
                 window.btf.scrollToDest(document.body.scrollHeight, 500);
+                if (typeof GLOBAL_CONFIG !== 'undefined' && GLOBAL_CONFIG?.Snackbar !== undefined) {
+                    window.btf.snackbarShow('已直达底部', false, 1600);
+                }
             } else {
                 window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
             }
@@ -216,6 +233,8 @@ rmf.switchReadMode = () => {
     exitButton = document.createElement('button');
     exitButton.type = 'button';
     exitButton.className = 'exit-readmode';
+    exitButton.title = '退出阅读模式';
+    exitButton.setAttribute('aria-label', '退出阅读模式');
     exitButton.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i>';
 
     const exitReadMode = () => {
@@ -367,7 +386,7 @@ const handleInputTarget = input => {
 };
 
 const handleContextMenu = event => {
-    if (state.mouseMode === 'off') return;
+    if (!hasFinePointer || state.mouseMode === 'off') return;
 
     const target = getElement(event.target);
     const rightMenu = document.getElementById('rightMenu');
@@ -447,10 +466,17 @@ const bindRightMenuEvents = () => {
         : handleResize;
 
     window.addEventListener('resize', resizeHandler, { passive: true });
+    document.addEventListener('contextmenu', handleContextMenu);
 
-    if (supportsCustomContextMenu) {
-        document.addEventListener('contextmenu', handleContextMenu);
-    }
+    const handlePointerMediaChange = event => {
+        hasFinePointer = Boolean(event?.matches ?? finePointerMedia?.matches);
+        syncMouseModeButton();
+        if (!hasFinePointer) {
+            rmf.showRightMenu(false);
+            hideMask();
+        }
+    };
+    finePointerMedia?.addEventListener?.('change', handlePointerMediaChange);
 };
 
 export const initRightMenuUi = () => {
