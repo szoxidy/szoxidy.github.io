@@ -1,4 +1,4 @@
-// Pure comment domain rules shared across Artalk and legacy Twikoo integrations.
+// Comment formatting and validation shared by the Artalk modules.
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const SEND_BUTTON_STATES = {

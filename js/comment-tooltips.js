@@ -6,7 +6,7 @@ let owner;
 let autoHideTimer = null;
 
 const isTouchOnly = () => Boolean(window.matchMedia?.('(hover: none) and (pointer: coarse)').matches);
-const isCaptchaTarget = target => Boolean(target?.matches('.blog-math-captcha, .blog-artalk-captcha'));
+const isCaptchaTarget = target => Boolean(target?.matches('.blog-artalk-captcha'));
 
 function hide() {
     window.clearTimeout(autoHideTimer);
@@ -19,12 +19,11 @@ function hide() {
 
 function targetFor(root, node) {
     if (!(node instanceof Element)) return null;
-    const target = node.closest('.blog-math-captcha, .blog-artalk-captcha, .comment-extra-field')
+    const target = node.closest('.blog-artalk-captcha, .comment-extra-field')
         || node.closest('[data-comment-tooltip], time[data-full-date], [title]');
     if (!target || !root.contains(target)) return null;
     if (target.matches('.comment-extra-field') && target.closest('.comment-extra-panel')?.dataset.tooltipReady !== 'true') return null;
     let text = target.dataset.fullDate || target.dataset.commentTooltip || target.getAttribute('title');
-    if (target.matches('.blog-math-captcha')) text = target.querySelector('.blog-captcha-tooltip')?.textContent;
     if (target.matches('.comment-extra-field')) text = 'http(s)://';
     return text?.trim() ? { target, text: text.trim() } : null;
 }

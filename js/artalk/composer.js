@@ -1,15 +1,15 @@
-import { improveCommentTooltips, refreshCommentTooltip } from '../comment-tooltips.js?v=2dc7c5be25';
+import { improveCommentTooltips, refreshCommentTooltip } from '../comment-tooltips.js?v=bcda33252b';
 import {
     SEND_BUTTON_STATES,
     normalizePreviewWebsiteUrl,
     validateCommentFields
-} from '../lib/comment-shared.js?v=94b74f8636';
+} from '../lib/comment-shared.js?v=2e19ba7108';
 import { prefersReducedMotion } from '../lib/lifecycle.js?v=7101918e85';
 import { readBooleanPref, writeBooleanPref } from '../lib/storage.js?v=3545997d60';
 import { animatePanel } from '../ui-motion.js?v=4d16585447';
 import { blogArtalkJSON, bridgeArtalkEditorApi, bridgeArtalkPanels, formatCommentError } from './api.js?v=4fc545aa71';
 import { ARTALK_PREFERENCE_KEYS, button, checkbox, element, icon, notifyComment } from './config.js?v=e6d2a90ddb';
-import { completeArtalkUserAgent, previewAvatar } from './profile.js?v=fa38c1a4b5';
+import { completeArtalkUserAgent, previewAvatar } from './profile.js?v=df3c7de432';
 import { installArtalkHighlights } from './reader.js?v=c41d2f086f';
 
 export function validateArtalkForm(editor, captcha, needsCaptcha = true) {

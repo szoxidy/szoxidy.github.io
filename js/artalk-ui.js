@@ -1,6 +1,6 @@
 import { blogArtalkJSON, bridgeArtalkEditorApi, formatCommentError } from './artalk/api.js?v=4fc545aa71';
-import { decorateArtalkComment } from './artalk/comment-node.js?v=49eac766b8';
-import { installArtalkComposer, validateArtalkForm } from './artalk/composer.js?v=a342a9aec1';
+import { decorateArtalkComment } from './artalk/comment-node.js?v=d142f2c35b';
+import { installArtalkComposer, validateArtalkForm } from './artalk/composer.js?v=5e179f9c9b';
 import {
     COMPATIBLE_API_VERSIONS,
     UPSTREAM_API_VERSION,
@@ -8,8 +8,8 @@ import {
     normalizeCompatApiVersion,
     notifyComment
 } from './artalk/config.js?v=e6d2a90ddb';
-import { installArtalkPagination, installArtalkReplyPages } from './artalk/list-pagination.js?v=7f63286e68';
-import { completeArtalkUserAgent, enhanceArtalkAvatar } from './artalk/profile.js?v=fa38c1a4b5';
+import { installArtalkPagination, installArtalkReplyPages } from './artalk/list-pagination.js?v=44076ae795';
+import { completeArtalkUserAgent, enhanceArtalkAvatar } from './artalk/profile.js?v=df3c7de432';
 import { installArtalkSelfDelete } from './artalk/self-delete.js?v=b457f9ce13';
 
 // Artalk 2.10.1 integration entrypoint. Keeps native submission/reply/data

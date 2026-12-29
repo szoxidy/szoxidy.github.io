@@ -1020,9 +1020,6 @@ html[data-theme="dark"] :is(#article-container, .fancybox__container) img[src*="
     --comment-input-shadow: 0 1px 3px rgba(50, 50, 93, 0.15), 0 1px 0 rgba(0, 0, 0, 0.02);
     --comment-input-focus: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
     --comment-placeholder: #777777;
-    /* Twikoo 管理面板固定黑底白字（不跟随明暗模式），它的 placeholder 需要浅色 */
-    --comment-admin-placeholder: rgba(255, 255, 255, 0.5);
-    --comment-admin-shadow: 0 12px 40px rgba(0, 0, 0, 0.24);
     --comment-border: var(--accent-border);
     --comment-accent: var(--accent-color);
     --comment-author-link: color-mix(in srgb, var(--comment-accent) 82%, var(--comment-text));
@@ -1033,7 +1030,6 @@ html[data-theme="dark"] :is(#article-container, .fancybox__container) img[src*="
     --comment-preview-text: var(--palette-hover);
     --comment-text: color-mix(in srgb, var(--palette-ink) 35%, #504b41);
     --comment-code-bg: var(--accent-wash);
-    --comment-on-accent: var(--palette-ink);
     --comment-page-active-text: var(--on-solid);
     --comment-vote-text: var(--on-solid);
     --comment-vote-active-bg: var(--palette-strong);
@@ -1148,7 +1144,6 @@ html[data-theme="dark"] :is(#article-container, .fancybox__container) img[src*="
     --comment-input-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     --comment-placeholder: #b8b8b8;
     --comment-text: color-mix(in srgb, var(--palette-selection) 15%, #e4e0d8);
-    --comment-on-accent: var(--palette-ink);
     --comment-page-active-text: var(--palette-ink);
     --comment-vote-active-bg: color-mix(in srgb, var(--palette-dark-accent) 65%, var(--palette-dark-surface));
     --notification-bg: rgba(31, 31, 31, 0.96);
@@ -1411,9 +1406,7 @@ html.with-fancybox {
 #article-container pre::selection,
 #article-container pre *::selection,
 #artalk-wrap pre::selection,
-#artalk-wrap pre *::selection,
-#twikoo pre::selection,
-#twikoo pre *::selection {
+#artalk-wrap pre *::selection {
     background: var(--code-selection-bg);
     color: var(--code-selection-text);
 }
@@ -2539,8 +2532,7 @@ div#tag {
 
 /* 保留源码字符；calt 也会把 ->、!= 等字符合成字形，需要单独关闭。 */
 #article-container :is(pre, code, kbd, samp),
-#artalk-wrap :is(pre, code, textarea),
-#twikoo :is(pre, code, textarea) {
+#artalk-wrap :is(pre, code, textarea) {
     font-variant-ligatures: none;
     font-feature-settings: "liga" 0, "clig" 0, "dlig" 0, "hlig" 0, "calt" 0;
 }
@@ -3193,8 +3185,7 @@ div#tag {
 
 }
 
-/* Artalk keeps its native data/actions. Dimensions and states mirror
-   comment_ui.js + 16-twikoo.css, including the measured 416px idle composer. */
+/* Artalk comment layout and controls. */
 #artalk-wrap.artalk,
 #artalk-wrap.atk-dark-mode {
     --at-color-font: var(--comment-text);
@@ -3911,7 +3902,7 @@ div#tag {
     #artalk-wrap .atk-plug-btn-wrap .atk-plug-btn :is(i, svg) { transition: none; transform: none !important; }
 }
 
-/* 跨评论服务共享的外层容器与浮动提示样式，无论启用 Artalk 还是 Twikoo 都会打包。 */
+/* 评论区外层容器、加载与失败状态，以及浮动提示。 */
 
 :root {
     --comment-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;

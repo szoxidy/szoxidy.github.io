@@ -1,7 +1,7 @@
-import { formatCommentDate, normalizeIsoDateString, parseUserAgentBadge } from '../lib/comment-shared.js?v=94b74f8636';
+import { formatCommentDate, normalizeIsoDateString, parseUserAgentBadge } from '../lib/comment-shared.js?v=2e19ba7108';
 import { formatCommentError } from './api.js?v=4fc545aa71';
 import { element, icon, notifyComment } from './config.js?v=e6d2a90ddb';
-import { enhanceArtalkAvatar } from './profile.js?v=fa38c1a4b5';
+import { enhanceArtalkAvatar } from './profile.js?v=df3c7de432';
 
 const voteStates = new WeakMap();
 

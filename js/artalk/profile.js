@@ -1,4 +1,4 @@
-import { emailAvatarHash, initialAvatar, isValidEmail } from '../lib/comment-shared.js?v=94b74f8636';
+import { emailAvatarHash, initialAvatar, isValidEmail } from '../lib/comment-shared.js?v=2e19ba7108';
 
 // Identity-only state survives PJAX remounts; editor and reader state live in artalk/*.
 const avatarSources = new WeakMap();

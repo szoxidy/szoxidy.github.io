@@ -1,4 +1,4 @@
-import { pageNumbers } from '../comment-pagination.js?v=53ae2c2265';
+import { pageNumbers } from '../comment-pagination.js?v=1ec4c2feec';
 import { formatCommentError } from './api.js?v=4fc545aa71';
 import { button, element, icon } from './config.js?v=e6d2a90ddb';
 
@@ -93,8 +93,8 @@ export function installArtalkPagination(ctx, listen, signal) {
         data.setLoading(true);
         render();
         // Upstream Fetch rethrows its handled rejection from an event callback.
-        // Use its public API/data pipeline here so failed navigation retains the
-        // old page and offers the same explicit retry as comment_ui.js.
+        // Use its public API and data pipeline to keep the current page visible
+        // and offer a retry when navigation fails.
         try {
             const response = await ctx.getApi().comments.getComments(request, { signal });
             if (signal.aborted) return;
