@@ -13,28 +13,29 @@ class LocalSearch {
     this.path = path
     this.unescape = unescape
     this.top_n_per_article = top_n_per_article
-    this.isfetched = false
+    this.status = 'idle'
     this.datas = null
+    this._fetchPromise = null
     this._unescapeDiv = unescape ? document.createElement('div') : null
-    this._processedKeywords = null
+  }
+
+  get isfetched () {
+    return this.status === 'ready'
   }
 
   _processKeywords (keywords) {
-    if (this._processedKeywords) return this._processedKeywords
-    this._processedKeywords = keywords.map(word => {
+    return keywords.map(word => {
       if (this.unescape) {
         this._unescapeDiv.innerText = word
         return this._unescapeDiv.innerHTML
       }
       return word
     })
-    return this._processedKeywords
   }
 
-  getIndexByWord (words, text, caseSensitive = false) {
+  getIndexByWord (words, text, caseSensitive = false, processedWords = this._processKeywords(words)) {
     const index = []
     const included = new Set()
-    const processedWords = this._processKeywords(words)
 
     if (!caseSensitive) {
       text = text.toLowerCase()
@@ -97,27 +98,31 @@ class LocalSearch {
   }
 
   // Highlight title and content
+  escapeHtml (str) {
+    return String(str).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))
+  }
+
   highlightKeyword (val, slice) {
     const parts = []
     let index = slice.start
     for (const { position, length } of slice.hits) {
-      parts.push(val.substring(index, position))
+      parts.push(this.escapeHtml(val.substring(index, position)))
       index = position + length
-      parts.push(`<mark class="search-keyword">${val.substring(position, position + length)}</mark>`)
+      parts.push(`<mark class="search-keyword">${this.escapeHtml(val.substring(position, position + length))}</mark>`)
     }
-    parts.push(val.substring(index, slice.end))
+    parts.push(this.escapeHtml(val.substring(index, slice.end)))
     return parts.join('')
   }
 
   getResultItems (keywords) {
     const resultItems = []
-    this._processedKeywords = null
+    const processed = this._processKeywords(keywords)
     // Compute highlight param once instead of per-article
     const highlightParam = keywords.join(' ')
     this.datas.forEach(({ title, content, url }) => {
       // The number of different keywords included in the article.
-      const [indexOfTitle, keysOfTitle] = this.getIndexByWord(keywords, title)
-      const [indexOfContent, keysOfContent] = this.getIndexByWord(keywords, content)
+      const [indexOfTitle, keysOfTitle] = this.getIndexByWord(keywords, title, false, processed)
+      const [indexOfContent, keysOfContent] = this.getIndexByWord(keywords, content, false, processed)
       const includedCount = new Set([...keysOfTitle, ...keysOfContent]).size
 
       // Show search results
@@ -159,11 +164,12 @@ class LocalSearch {
 
       url = new URL(url, location.origin)
       url.searchParams.append('highlight', highlightParam)
+      const safeHref = this.escapeHtml(url.href)
 
       if (slicesOfTitle.length !== 0) {
-        resultItem += `<li class="local-search-hit-item"><a href="${url.href}"><span class="search-result-title">${this.highlightKeyword(title, slicesOfTitle[0])}</span>`
+        resultItem += `<li class="local-search-hit-item"><a href="${safeHref}"><span class="search-result-title">${this.highlightKeyword(title, slicesOfTitle[0])}</span>`
       } else {
-        resultItem += `<li class="local-search-hit-item"><a href="${url.href}"><span class="search-result-title">${title}</span>`
+        resultItem += `<li class="local-search-hit-item"><a href="${safeHref}"><span class="search-result-title">${this.escapeHtml(title)}</span>`
       }
 
       slicesOfContent.forEach(slice => {
@@ -182,38 +188,50 @@ class LocalSearch {
   }
 
   fetchData () {
+    if (this.status === 'ready') return Promise.resolve(this.datas)
+    if (this._fetchPromise) return this._fetchPromise
+
     const isXml = !this.path.endsWith('json')
-    fetch(this.path)
+    this.status = 'loading'
+    this._fetchPromise = fetch(this.path)
       .then(response => {
         if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`)
         return response.text()
       })
       .then(res => {
-        // Get the contents from search data
-        this.isfetched = true
-        this.datas = isXml
+        const rawEntries = isXml
           ? [...new DOMParser().parseFromString(res, 'text/xml').querySelectorAll('entry')].map(element => ({
-              title: element.querySelector('title').textContent,
-              content: element.querySelector('content').textContent,
-              url: element.querySelector('url').textContent
+              title: element.querySelector('title')?.textContent || '',
+              content: element.querySelector('content')?.textContent || '',
+              url: element.querySelector('url')?.textContent || ''
             }))
           : JSON.parse(res)
-        // Only match articles with non-empty titles
-        this.datas = this.datas.filter(data => data.title).map(data => {
-          data.title = data.title.trim()
-          data.content = data.content ? data.content.trim().replace(/<[^>]+>/g, '') : ''
-          data.url = decodeURIComponent(data.url).replace(/\/{2,}/g, '/')
-          return data
+
+        if (!Array.isArray(rawEntries)) throw new Error('Invalid search index payload')
+
+        // JSON index is already plain text from scripts/search-index.js; do not strip <...>
+        // or code snippets with comparison operators / C++ headers get truncated.
+        this.datas = rawEntries.filter(data => data && data.title).map(data => {
+          const title = String(data.title).trim()
+          const rawContent = data.content == null ? '' : String(data.content).trim()
+          const content = isXml ? rawContent.replace(/<[^>]+>/g, '') : rawContent
+          const url = decodeURIComponent(String(data.url || '')).replace(/\/{2,}/g, '/')
+          return { title, content, url }
         })
-        // Remove loading animation
-        window.dispatchEvent(new Event('search:loaded'))
+        this.status = 'ready'
+        this._fetchPromise = null
+        window.dispatchEvent(new CustomEvent('search:loaded', { detail: { ok: true } }))
+        return this.datas
       })
       .catch(error => {
         console.error('Local search data fetch failed:', error)
-        this.isfetched = true
-        this.datas = []
-        window.dispatchEvent(new Event('search:loaded'))
+        this.status = 'error'
+        this.datas = null
+        this._fetchPromise = null
+        window.dispatchEvent(new CustomEvent('search:loaded', { detail: { ok: false, error } }))
+        return null
       })
+    return this._fetchPromise
   }
 
   // Highlight by wrapping node in mark elements with the given class name
@@ -240,13 +258,16 @@ class LocalSearch {
     const params = new URL(location.href).searchParams.get('highlight')
     const keywords = params ? params.split(' ') : []
     if (!keywords.length || !body) return
+    const processed = this._processKeywords(keywords)
     const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null)
     const allNodes = []
     while (walk.nextNode()) {
-      if (!walk.currentNode.parentNode.matches('button, select, textarea, .mermaid')) allNodes.push(walk.currentNode)
+      if (!walk.currentNode.parentNode.closest('button, select, textarea, script, style, .mermaid, .mermaid-wrap, .chartjs-container')) {
+        allNodes.push(walk.currentNode)
+      }
     }
     allNodes.forEach(node => {
-      const [indexOfNode] = this.getIndexByWord(keywords, node.nodeValue)
+      const [indexOfNode] = this.getIndexByWord(keywords, node.nodeValue, false, processed)
       if (!indexOfNode.length) return
       const slice = this.mergeIntoSlice(0, node.nodeValue.length, indexOfNode)
       this.highlightText(node, slice, 'search-keyword')
@@ -254,7 +275,9 @@ class LocalSearch {
   }
 }
 
-window.addEventListener('load', () => {
+const initLocalSearch = () => {
+  if (window.__localSearchBound) return
+  window.__localSearchBound = true
   // Search
   const { path, top_n_per_article, unescape, languages, pagination } = GLOBAL_CONFIG.localSearch
   const enablePagination = pagination && pagination.enable
@@ -265,6 +288,8 @@ window.addEventListener('load', () => {
   })
 
   const $input = document.querySelector('.local-search-input input')
+  const $submitBtn = document.querySelector('.local-search-input .local-search-submit')
+  const $loadDataItem = document.getElementById('loading-database')
   const $statsItem = document.getElementById('local-search-stats')
   const $loadingStatus = document.getElementById('loading-status')
   const $searchMask = document.getElementById('search-mask')
@@ -412,7 +437,7 @@ window.addEventListener('load', () => {
     const statsDiv = document.createElement('div')
     statsDiv.className = 'search-result-stats'
     statsDiv.textContent = languages.hits_empty.replace(/\$\{query}/, searchText)
-    $statsItem.innerHTML = statsDiv.outerHTML
+    $statsItem.replaceChildren(statsDiv)
     toggleResultsVisibility(false)
     if (enablePagination) {
       currentResultItems = []
@@ -420,8 +445,44 @@ window.addEventListener('load', () => {
     }
   }
 
+  const showLoadError = () => {
+    $results.textContent = ''
+    toggleResultsVisibility(false)
+    if (enablePagination) {
+      currentResultItems = []
+      currentPage = 0
+    }
+    const wrap = document.createElement('div')
+    wrap.className = 'search-load-error'
+    wrap.setAttribute('role', 'alert')
+    const msg = document.createElement('span')
+    msg.textContent = '搜索索引加载失败，请重试'
+    const retry = document.createElement('button')
+    retry.type = 'button'
+    retry.className = 'search-retry-button'
+    retry.textContent = '重试'
+    retry.addEventListener('click', () => {
+      ensureIndexLoaded()
+      $input.focus()
+    })
+    wrap.append(msg, retry)
+    $statsItem.replaceChildren(wrap)
+  }
+
+  const ensureIndexLoaded = () => {
+    if (localSearch.status === 'ready') return Promise.resolve(localSearch.datas)
+    if ($loadDataItem) $loadDataItem.hidden = false
+    $loadingStatus.hidden = false
+    if ($statsItem.querySelector('.search-load-error')) $statsItem.textContent = ''
+    return localSearch.fetchData()
+  }
+
   const inputEventFunction = () => {
-    if (!localSearch.isfetched) return
+    if (localSearch.status === 'error') {
+      showLoadError()
+      return
+    }
+    if (localSearch.status !== 'ready') return
     let searchText = $input.value.trim().toLowerCase()
     isXml && (searchText = searchText.replace(/</g, '&lt;').replace(/>/g, '&gt;'))
 
@@ -471,7 +532,18 @@ window.addEventListener('load', () => {
     searchTimeout = setTimeout(inputEventFunction, 200)
   }
 
-  let loadFlag = false
+  const triggerImmediateSearch = () => {
+    clearTimeout(searchTimeout)
+    $input.focus()
+    if (localSearch.status === 'idle' || localSearch.status === 'error') {
+      ensureIndexLoaded()
+      return
+    }
+    inputEventFunction()
+  }
+
+  let eventsBound = false
+  const boundTriggers = new WeakSet()
 
   const fixSafariHeight = () => {
     if (window.innerWidth < 768) {
@@ -489,24 +561,26 @@ window.addEventListener('load', () => {
   const handleEscape = event => {
     if (event.code === 'Escape') {
       closeSearch()
-      document.removeEventListener('keydown', handleEscape)
     }
   }
 
   const openSearch = () => {
+    if (!btf.isHidden($searchMask)) return
     btf.overflowPaddingR.add()
     btf.animateIn($searchMask, 'to_show 0.5s')
     btf.animateIn($searchDialog, 'titleScale 0.5s')
     setTimeout(() => { $input.focus() }, 300)
-    if (!loadFlag) {
-      !localSearch.isfetched && localSearch.fetchData()
-      $input.addEventListener('input', debouncedInputEvent)
-      loadFlag = true
+    if (localSearch.status === 'idle' || localSearch.status === 'error') {
+      ensureIndexLoaded()
+    } else if (localSearch.status === 'loading' && $loadDataItem) {
+      $loadDataItem.hidden = false
     }
     // shortcut: ESC
+    document.removeEventListener('keydown', handleEscape)
     document.addEventListener('keydown', handleEscape)
 
     fixSafariHeight()
+    window.removeEventListener('resize', onResize)
     window.addEventListener('resize', onResize)
   }
 
@@ -518,15 +592,46 @@ window.addEventListener('load', () => {
     window.removeEventListener('resize', onResize)
   }
 
+  const handleTriggerKeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      openSearch()
+    }
+  }
+
   const searchClickFn = () => {
-    btf.addEventListenerPjax(document.querySelector('#search-button > .search'), 'click', openSearch)
+    const $trigger = document.querySelector('#search-button > .search')
+    if (!$trigger || boundTriggers.has($trigger)) return
+    boundTriggers.add($trigger)
+    btf.addEventListenerPjax($trigger, 'click', openSearch)
+    btf.addEventListenerPjax($trigger, 'keydown', handleTriggerKeydown)
   }
 
   const searchFnOnce = () => {
+    if (eventsBound) return
+    eventsBound = true
+
     document.querySelector('#local-search .search-close-button').addEventListener('click', closeSearch)
     $searchMask.addEventListener('click', closeSearch)
+    $input.addEventListener('input', debouncedInputEvent)
+    $input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        triggerImmediateSearch()
+      }
+    })
+    $submitBtn && $submitBtn.addEventListener('click', triggerImmediateSearch)
+
+    document.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return
+      const open = !btf.isHidden($searchMask)
+      if (!open && e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      e.preventDefault()
+      open ? closeSearch() : openSearch()
+    })
+
     if (GLOBAL_CONFIG.localSearch.preload) {
-      localSearch.fetchData()
+      ensureIndexLoaded()
     }
     localSearch.highlightSearchWords(document.getElementById('article-container'))
 
@@ -550,9 +655,14 @@ window.addEventListener('load', () => {
   }
 
   window.addEventListener('search:loaded', () => {
-    const $loadDataItem = document.getElementById('loading-database')
-    $loadDataItem.nextElementSibling.style.visibility = 'visible'
-    $loadDataItem.remove()
+    if ($loadDataItem) $loadDataItem.hidden = true
+    $loadingStatus.hidden = true
+    if (localSearch.status === 'ready') {
+      if ($input.value.trim()) inputEventFunction()
+      else clearSearchResults()
+    } else if (localSearch.status === 'error') {
+      showLoadError()
+    }
   })
 
   searchClickFn()
@@ -564,4 +674,7 @@ window.addEventListener('load', () => {
     localSearch.highlightSearchWords(document.getElementById('article-container'))
     searchClickFn()
   })
-})
+}
+
+if (document.readyState === 'complete') initLocalSearch()
+else window.addEventListener('load', initLocalSearch, { once: true })
